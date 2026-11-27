@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Live emergency status — SOSync</title>
+  <meta name="theme-color" content="#e11d2e">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <style>
+    .shell { padding-bottom: 32px; }
+    .tmap { height: 300px; }
+    .top { display: flex; justify-content: space-between; align-items: center; padding: calc(14px + env(safe-area-inset-top)) 16px 10px; }
+    .msg { padding: 40px 20px; text-align: center; display: grid; gap: 12px; justify-items: center; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="top">
+      <a class="brand" href="/"><span class="brand-mark"><i data-icon="sos"></i></span>SOSync</a>
+      <span class="pill live" id="livePill"><span class="dot"></span>Live</span>
+    </div>
+    <main class="view" id="view">
+      <div class="msg" id="msg"><p class="muted">Loading live status…</p></div>
+    </main>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script type="module">
+    import { api, live, icon, hydrateIcons, $, esc, ago, clock, tileLayer, TYPE_ICON, SERVICE_ICON, STATE_LABEL } from '/js/core.js';
+    hydrateIcons();
+    const code = new URLSearchParams(location.search).get('c') || '';
+    let map, layer, data;
+
+    function render() {
+      const d = data;
+      const open = d.status !== 'RESOLVED' && d.status !== 'CANCELLED';
+      $('#livePill').classList.toggle('hidden', !open);
+      const cls = { DISPATCHED: 'dispatched', ON_SCENE: 'onscene', RESOLVED: 'resolved', CANCELLED: 'cancelled' }[d.status] || '';
+      const title = { NEW: `${d.name} needs help`, DISPATCHED: 'Help is on the way', ON_SCENE: 'Responders are with them', RESOLVED: `${d.name} is safe`, CANCELLED: 'Alert was cancelled' }[d.status];
+      const sub = {
+        NEW: 'Emergency services have been alerted with their live location.',
+        DISPATCHED: 'A responder unit has been dispatched.',
+        ON_SCENE: 'Responders have arrived at their location.',
+        RESOLVED: `Resolved ${ago(d.updatedAt)}.`,
+        CANCELLED: `${d.name} cancelled the alert — it was a false alarm.`,
+      }[d.status];
+      if (!map) {
+        $('#view').innerHTML = `
+          <section class="status-hero" id="hero"><div class="sh-top"><span class="sh-type" id="type"></span></div><h1 id="title"></h1><p id="sub"></p></section>
+          <a class="call-big" href="tel:999">${icon('phone', 'lg')}<span>Call <b>999</b></span></a>
+          <section class="map-card card"><div id="tmap" class="tmap"></div><div class="map-foot"><span class="small muted" id="loc"></span><a class="btn ghost sm" id="gmaps" target="_blank" rel="noopener">${icon('external', 'sm')} Google Maps</a></div></section>
+          <section class="sect"><h2 class="section-title">Responders</h2><div class="stack" id="svc"></div></section>
+          <section class="sect"><h2 class="section-title">Timeline</h2><ol class="timeline" id="tl"></ol></section>
+          <p class="small faint" style="text-align:center">This private link was sent to you as an emergency contact.</p>`;
+        map = L.map('tmap', { zoomControl: false }).setView([23.78, 90.4], 13);
+        tileLayer(L).addTo(map);
+        layer = L.layerGroup().addTo(map);
+      }
+      $('#hero').className = `status-hero ${cls}`;
+      $('#type').innerHTML = `${icon(TYPE_ICON[d.type], 'sm')} ${esc(d.typeLabel)} · ${clock(d.createdAt)}`;
+      $('#title').textContent = title;
+      $('#sub').textContent = sub;
+      $('#svc').innerHTML = d.services.map((a) => `<div class="resp s-${a.service}"><span class="ri">${icon(SERVICE_ICON[a.service], 'lg')}</span>
+        <div><b>${esc(a.serviceLabel)}</b><small>${esc(a.authorityName || 'Call 999')}</small><small><span class="pill ${a.state}">${esc(STATE_LABEL[a.state])}</span>${a.state === 'EN_ROUTE' && a.etaMin ? `<span class="eta">~${a.etaMin} min</span>` : ''}</small></div>
+        ${a.authorityPhone && open ? `<a class="call" href="tel:${esc(a.authorityPhone)}">${icon('phone')}</a>` : '<span></span>'}</div>`).join('');
+      $('#tl').innerHTML = [...d.timeline].reverse().map((e) => `<li>${esc(e.text)}<time>${clock(e.at)}</time></li>`).join('');
+      layer.clearLayers();
+      if (d.lat != null) {
+        const ll = [d.lat, d.lng];
+        if (d.accuracy) L.circle(ll, { radius: d.accuracy, weight: 1, color: '#e11d2e', fillOpacity: .08 }).addTo(layer);
+        L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="map-pin-user"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }) }).addTo(layer);
+        map.setView(ll, 16);
+        $('#loc').textContent = `Updated ${ago(d.locationAt)}${d.accuracy ? ` · ±${Math.round(d.accuracy)} m` : ''}`;
+        $('#gmaps').href = `https://maps.google.com/?q=${d.lat},${d.lng}`;
+      } else $('#loc').textContent = 'Waiting for GPS location…';
+      setTimeout(() => map.invalidateSize(), 60);
+    }
+
+    try {
+      data = await api(`/api/track/${encodeURIComponent(code)}`);
+      render();
+      const upd = (d) => { data = d; render(); };
+      live(`/api/track/${encodeURIComponent(code)}/stream`, { 'incident.new': upd, 'incident.update': upd, 'incident.location': upd });
+    } catch (e) {
+      $('#livePill').classList.add('hidden');
+      $('#msg').innerHTML = `${icon('alert', 'lg')}<h2>${esc(e.message)}</h2><p class="muted">If someone may be in danger, call <a href="tel:999">999</a>.</p>`;
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SOSync — One tap emergency help</title>
+  <meta name="description" content="SOSync sends the right emergency service — ambulance, fire or police — to your exact GPS location with one tap, and alerts your family automatically.">
+  <meta name="theme-color" content="#e11d2e">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+  <div class="urgent-bar">
+    <i data-icon="phone" class="sm"></i>
+    In danger right now? <a href="tel:999"><strong>Call 999</strong></a> — National Emergency Service (Police · Fire · Ambulance)
+  </div>
+
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="/"><span class="brand-mark"><i data-icon="sos"></i></span>SOSync</a>
+      <nav class="nav-links" aria-label="Main">
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#responders">For responders</a>
+      </nav>
+      <div class="nav-cta">
+        <a class="btn link" href="/login">Sign in</a>
+        <a class="btn sos" href="/login?mode=register">Get the app</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <span class="eyebrow"><span class="dot"></span> Emergency help for Bangladesh</span>
+          <h1>One tap.<br>The right help.<br><span class="accent">Right where you are.</span></h1>
+          <p class="lead">SOSync reads your GPS, works out whether you need an ambulance, fire service or police, alerts the nearest station with free units — and texts and calls your family with your live location. All in the time it takes to tap once.</p>
+          <div class="hero-actions">
+            <a class="btn sos lg" href="/login?mode=register"><i data-icon="sos"></i> Create free account</a>
+            <a class="btn ghost lg" href="/login?demo=citizen">Try the live demo</a>
+          </div>
+          <ul class="trust">
+            <li><i data-icon="check" class="sm"></i> Works on any phone browser</li>
+            <li><i data-icon="check" class="sm"></i> Installs like an app</li>
+            <li><i data-icon="check" class="sm"></i> 10-second accidental-tap cancel</li>
+          </ul>
+        </div>
+
+        <div class="hero-visual" aria-hidden="true">
+          <div class="phone">
+            <div class="phone-notch"></div>
+            <div class="ph-top">
+              <div><small>Good evening</small><b>Nazifah</b></div>
+              <span class="ph-gps"><span class="dot"></span>GPS ±8 m</span>
+            </div>
+            <div class="ph-sos"><span class="ring"></span><span class="ring r2"></span><b>SOS</b><small>Tap for help</small></div>
+            <div class="ph-grid">
+              <span class="t-MEDICAL"><i data-icon="medical"></i>Medical</span>
+              <span class="t-ACCIDENT"><i data-icon="accident"></i>Accident</span>
+              <span class="t-FIRE"><i data-icon="fire"></i>Fire</span>
+              <span class="t-CRIME"><i data-icon="crime"></i>Crime</span>
+            </div>
+          </div>
+          <div class="float-card fc-1">
+            <span class="fc-icon s-AMBULANCE"><i data-icon="ambulance"></i></span>
+            <div><b>Ambulance on the way</b><small>Square Hospital · ETA 7 min</small></div>
+          </div>
+          <div class="float-card fc-2">
+            <span class="fc-icon ok"><i data-icon="message"></i></span>
+            <div><b>Ammu was alerted</b><small>SMS + voice call with live map</small></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" class="band">
+      <div class="wrap">
+        <div class="section-head">
+          <span class="section-title">How it works</span>
+          <h2>From tap to help in three steps</h2>
+        </div>
+        <ol class="steps">
+          <li>
+            <span class="step-no">1</span>
+            <h3>Tap what's happening</h3>
+            <p>Hit the big SOS button, or choose Medical, Accident, Fire, Crime or Earthquake. You get 10 seconds to cancel an accidental tap.</p>
+          </li>
+          <li>
+            <span class="step-no">2</span>
+            <h3>The right service is dispatched</h3>
+            <p>SOSync picks the services your emergency needs and alerts the nearest station that has a free unit — with your exact GPS position, blood group and allergies.</p>
+          </li>
+          <li>
+            <span class="step-no">3</span>
+            <h3>Family is told, you're guided</h3>
+            <p>Your emergency contacts get an SMS and automated call with a live tracking link, while the app opens 999 and talks you through what to do — and what not to do.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="features" class="wrap features">
+      <div class="section-head">
+        <span class="section-title">Features</span>
+        <h2>Built for the worst minute of someone's day</h2>
+      </div>
+      <div class="feature-grid">
+        <article class="feature big">
+          <div class="routing">
+            <div class="route-row"><span class="tag t-FIRE"><i data-icon="fire" class="sm"></i>Fire</span><i data-icon="chevron" class="sm faint"></i><span class="tag s-FIRE">Fire Service</span><span class="tag s-AMBULANCE">Ambulance</span></div>
+            <div class="route-row"><span class="tag t-ACCIDENT"><i data-icon="accident" class="sm"></i>Accident</span><i data-icon="chevron" class="sm faint"></i><span class="tag s-AMBULANCE">Ambulance</span><span class="tag s-POLICE">Police</span></div>
+            <div class="route-row"><span class="tag t-CRIME"><i data-icon="crime" class="sm"></i>Crime</span><i data-icon="chevron" class="sm faint"></i><span class="tag s-POLICE">Police</span></div>
+            <div class="route-row"><span class="tag t-SOS"><i data-icon="sos" class="sm"></i>SOS</span><i data-icon="chevron" class="sm faint"></i><span class="tag s-POLICE">Police</span><span class="tag s-AMBULANCE">Ambulance</span><span class="tag s-FIRE">Fire</span></div>
+          </div>
+          <h3>Automatic service routing</h3>
+          <p>Every emergency type knows which services it needs. A fire alerts Fire Service and an ambulance; a crime goes straight to police.</p>
+        </article>
+        <article class="feature">
+          <span class="f-icon"><i data-icon="locate"></i></span>
+          <h3>Live GPS, nearest station</h3>
+          <p>Your location streams to responders as you move. If the nearest station is out of units, the next one is alerted automatically.</p>
+        </article>
+        <article class="feature">
+          <span class="f-icon"><i data-icon="users"></i></span>
+          <h3>Family alerted instantly</h3>
+          <p>Up to five emergency contacts get an SMS with a map link and an automated voice call — no extra taps.</p>
+        </article>
+        <article class="feature">
+          <span class="f-icon"><i data-icon="phone"></i></span>
+          <h3>Opens 999 for you</h3>
+          <p>On your phone the dialer opens to 999 right after the alert is sent, so a human operator is one tap away.</p>
+        </article>
+        <article class="feature">
+          <span class="f-icon"><i data-icon="volume"></i></span>
+          <h3>Calm, spoken guidance</h3>
+          <p>Clear do's and don'ts for each emergency, read aloud while you wait for help.</p>
+        </article>
+        <article class="feature">
+          <span class="f-icon"><i data-icon="drop"></i></span>
+          <h3>Medical ID on arrival</h3>
+          <p>Responders see your blood group, allergies and notes before they reach you.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="responders" class="band dark">
+      <div class="wrap resp-grid">
+        <div>
+          <span class="section-title">For hospitals, fire &amp; police stations</span>
+          <h2>A live command dashboard</h2>
+          <p class="lead">New alerts arrive with a siren the moment they're raised. Accept, track on the map, call the caller, mark arrival — and the citizen sees every step in real time.</p>
+          <ul class="checks">
+            <li><i data-icon="check" class="sm"></i> Real-time alerts with sound &amp; notifications</li>
+            <li><i data-icon="check" class="sm"></i> Live map of every incident and your station</li>
+            <li><i data-icon="check" class="sm"></i> Fleet tracking: free, en-route and on-scene units</li>
+            <li><i data-icon="check" class="sm"></i> Reports: volumes, types and response times</li>
+          </ul>
+          <a class="btn sos lg" href="/login?demo=responder">Open demo dashboard</a>
+        </div>
+        <div class="dash-mock" aria-hidden="true">
+          <div class="dm-kpis">
+            <div><small>New</small><b class="c-sos">2</b></div>
+            <div><small>En route</small><b class="c-warn">3</b></div>
+            <div><small>On scene</small><b class="c-info">1</b></div>
+            <div><small>Free units</small><b>4/8</b></div>
+          </div>
+          <div class="dm-row new"><span class="tag t-ACCIDENT"><i data-icon="accident" class="sm"></i></span><div><b>Accident · Farmgate</b><small>1.2 km · B+ · Penicillin allergy</small></div><span class="pill NEW">New</span></div>
+          <div class="dm-row"><span class="tag t-MEDICAL"><i data-icon="medical" class="sm"></i></span><div><b>Medical · Dhanmondi 27</b><small>2.4 km · ETA 9 min</small></div><span class="pill EN_ROUTE">On the way</span></div>
+          <div class="dm-row"><span class="tag t-FIRE"><i data-icon="fire" class="sm"></i></span><div><b>Fire · Karwan Bazar</b><small>0.8 km · with Fire Service</small></div><span class="pill ON_SCENE">Arrived</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="wrap cta">
+      <h2>Set it up before you need it.</h2>
+      <p class="lead">Add your emergency contacts and medical info today. It takes two minutes.</p>
+      <div class="hero-actions center">
+        <a class="btn sos lg" href="/login?mode=register">Create free account</a>
+        <button class="btn ghost lg hidden" id="installBtn"><i data-icon="download"></i> Install app</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <a class="brand" href="/"><span class="brand-mark"><i data-icon="sos"></i></span>SOSync</a>
+      <p class="faint">SOSync supports, never replaces, the national emergency number. In immediate danger always call <a href="tel:999">999</a>.</p>
+    </div>
+  </footer>
+
+  <script type="module">
+    import { hydrateIcons, registerSW } from '/js/core.js';
+    hydrateIcons();
+    registerSW();
+    let deferred;
+    const btn = document.getElementById('installBtn');
+    addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; btn.classList.remove('hidden'); });
+    btn.addEventListener('click', async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; btn.classList.add('hidden'); });
+  </script>
+</body>
+</html>

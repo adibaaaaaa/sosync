@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sign in — SOSync</title>
+  <meta name="theme-color" content="#e11d2e">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/base.css">
+  <style>
+    body { min-height: 100dvh; display: grid; grid-template-columns: 1fr 1fr; }
+    .side { position: relative; overflow: hidden; padding: 40px; display: flex; flex-direction: column; justify-content: space-between; color: #fff;
+      background: radial-gradient(120% 90% at 20% 10%, #ff4d5c 0%, #e11d2e 38%, #8f0f1a 100%); }
+    .side::after { content: ""; position: absolute; right: -160px; bottom: -160px; width: 520px; height: 520px; border-radius: 50%; border: 2px solid rgba(255,255,255,.18); box-shadow: 0 0 0 60px rgba(255,255,255,.05), 0 0 0 120px rgba(255,255,255,.035); }
+    .side .brand { color: #fff; }
+    .side .brand-mark { background: #fff; } .side .brand-mark svg { stroke: var(--sos); }
+    .side h1 { font-size: clamp(32px, 3.6vw, 48px); font-weight: 800; letter-spacing: -0.04em; max-width: 14ch; }
+    .side p { opacity: .85; max-width: 40ch; margin-top: 14px; font-size: 16px; }
+    .side .hot { position: relative; z-index: 1; display: inline-flex; gap: 10px; align-items: center; padding: 12px 16px; border-radius: 14px; background: rgba(0,0,0,.22); text-decoration: none; font-weight: 700; width: fit-content; }
+    .main { display: grid; place-items: center; padding: 32px 16px; }
+    .panel { width: min(440px, 100%); }
+    .panel h2 { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; background: var(--surface-2); border-radius: 13px; margin: 22px 0 18px; }
+    .seg button { min-height: 40px; border: 0; border-radius: 10px; background: transparent; font-weight: 700; color: var(--ink-2); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+    form { display: grid; gap: 14px; }
+    .switch-mode { margin-top: 18px; text-align: center; color: var(--ink-2); font-size: 14px; }
+    .switch-mode button { background: none; border: 0; color: var(--sos); font-weight: 700; cursor: pointer; padding: 4px; }
+    .demo { margin-top: 26px; padding: 16px; border-radius: var(--radius); border: 1px dashed var(--line-2); display: grid; gap: 10px; }
+    .demo p { font-size: 13px; color: var(--ink-2); }
+    .demo .row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .form-error { padding: 12px 14px; border-radius: 12px; background: var(--sos-soft); color: var(--sos); font-weight: 600; font-size: 14px; }
+    .loc-row { display: flex; gap: 10px; align-items: center; }
+    .loc-row .faint { font-size: 13px; }
+    .panel > .brand { display: none; }
+    @media (max-width: 860px) { body { grid-template-columns: 1fr; } .side { display: none; } .panel > .brand { display: inline-flex; } }
+  </style>
+</head>
+<body>
+  <aside class="side">
+    <a class="brand" href="/"><span class="brand-mark"><i data-icon="sos"></i></span>SOSync</a>
+    <div style="position:relative;z-index:1">
+      <h1>Help that knows where you are.</h1>
+      <p>Set up your profile and emergency contacts once. When it matters, one tap does the rest.</p>
+    </div>
+    <a class="hot" href="tel:999"><i data-icon="phone"></i> Emergency now? Call 999</a>
+  </aside>
+
+  <main class="main">
+    <div class="panel">
+      <a class="brand" href="/" style="margin-bottom:28px"><span class="brand-mark"><i data-icon="sos"></i></span>SOSync</a>
+      <h2 id="title">Welcome back</h2>
+      <p class="muted" id="subtitle">Sign in to your SOSync account.</p>
+
+      <div class="seg" role="group" aria-label="Account type">
+        <button type="button" data-role="user" aria-pressed="true"><i data-icon="user" class="sm"></i> Citizen</button>
+        <button type="button" data-role="authority" aria-pressed="false"><i data-icon="ambulance" class="sm"></i> Responder</button>
+      </div>
+
+      <form id="form" novalidate>
+        <div class="form-error hidden" id="formError" role="alert"></div>
+
+        <div class="register-only authority-only grid-2 hidden">
+          <label class="field"><span>Service</span>
+            <select class="input" name="service">
+              <option value="Hospital">Hospital / Ambulance</option>
+              <option value="Fire Service">Fire Service</option>
+              <option value="Police Station">Police Station</option>
+            </select>
+          </label>
+          <label class="field"><span>Units in fleet</span><input class="input" name="totalUnits" type="number" min="1" max="500" value="5"></label>
+        </div>
+
+        <label class="field register-only hidden"><span class="name-label">Full name</span><input class="input" name="name" autocomplete="name"></label>
+        <div class="grid-2 register-only hidden">
+          <label class="field"><span>Phone</span><input class="input" name="phone" type="tel" inputmode="tel" placeholder="01XXXXXXXXX" autocomplete="tel"></label>
+          <label class="field"><span>District</span><select class="input" name="district" id="district"></select></label>
+        </div>
+        <label class="field register-only authority-only hidden"><span>Address</span><input class="input" name="address" placeholder="Street, area"></label>
+        <div class="register-only authority-only hidden">
+          <span class="label">Station location</span>
+          <div class="loc-row" style="margin-top:6px">
+            <button type="button" class="btn ghost sm" id="useLoc"><i data-icon="locate" class="sm"></i> Use my current location</button>
+            <span class="faint" id="locText">Needed to route the nearest alerts to you</span>
+          </div>
+        </div>
+
+        <label class="field"><span>Username</span><input class="input" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+        <label class="field"><span>Password</span><input class="input" name="password" type="password" autocomplete="current-password" required></label>
+
+        <button class="btn sos lg block" id="submit" type="submit">Sign in</button>
+      </form>
+
+      <p class="switch-mode"><span id="switchText">New to SOSync?</span> <button type="button" id="switchBtn">Create an account</button></p>
+
+      <div class="demo">
+        <p><strong>Demo accounts</strong> — password <span class="mono">demo123</span></p>
+        <div class="row">
+          <button class="btn ghost sm" data-demo="demo">Citizen: demo</button>
+          <button class="btn ghost sm" data-demo="square">Hospital: square</button>
+          <button class="btn ghost sm" data-demo="fire.tejgaon">Fire: fire.tejgaon</button>
+          <button class="btn ghost sm" data-demo="police.dhanmondi">Police: police.dhanmondi</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script type="module">
+    import { api, hydrateIcons, $, $$, esc, registerSW } from '/js/core.js';
+    hydrateIcons();
+    registerSW();
+
+    const qs = new URLSearchParams(location.search);
+    let mode = qs.get('mode') === 'register' ? 'register' : 'login';
+    let role = qs.get('role') === 'authority' ? 'authority' : 'user';
+    let coords = null;
+    const form = $('#form');
+
+    const meta = await api('/api/meta').catch(() => ({ districts: [] }));
+    $('#district').innerHTML = '<option value="">Choose…</option>' + meta.districts.map((d) => `<option ${d === 'Dhaka' ? 'selected' : ''}>${esc(d)}</option>`).join('');
+
+    function render() {
+      const reg = mode === 'register';
+      $('#title').textContent = reg ? (role === 'authority' ? 'Register your station' : 'Create your account') : 'Welcome back';
+      $('#subtitle').textContent = reg
+        ? (role === 'authority' ? 'Hospitals, fire and police stations receive live dispatches.' : 'Two minutes now could save precious minutes later.')
+        : 'Sign in to your SOSync account.';
+      $('#submit').textContent = reg ? 'Create account' : 'Sign in';
+      $('#switchText').textContent = reg ? 'Already have an account?' : 'New to SOSync?';
+      $('#switchBtn').textContent = reg ? 'Sign in' : 'Create an account';
+      $$('.register-only').forEach((el) => el.classList.toggle('hidden', !reg || (el.classList.contains('authority-only') && role !== 'authority')));
+      $('.name-label').textContent = role === 'authority' ? 'Station name' : 'Full name';
+      form.password.autocomplete = reg ? 'new-password' : 'current-password';
+      $$('.seg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.role === role)));
+      $('#formError').classList.add('hidden');
+    }
+    render();
+
+    $$('.seg button').forEach((b) => b.addEventListener('click', () => { role = b.dataset.role; render(); }));
+    $('#switchBtn').addEventListener('click', () => { mode = mode === 'login' ? 'register' : 'login'; render(); });
+
+    $('#useLoc').addEventListener('click', () => {
+      if (!navigator.geolocation) return ($('#locText').textContent = 'Location not supported on this device');
+      $('#locText').textContent = 'Locating…';
+      navigator.geolocation.getCurrentPosition(
+        (p) => { coords = { lat: p.coords.latitude, lng: p.coords.longitude }; $('#locText').textContent = `Saved ${coords.lat.toFixed(4)}, ${coords.lng.toFixed(4)}`; },
+        () => { $('#locText').textContent = 'Could not get location — you can set it later on the map'; },
+        { enableHighAccuracy: true, timeout: 15000 });
+    });
+
+    function fail(err) {
+      $$('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+      const box = $('#formError');
+      box.textContent = err.message;
+      box.classList.remove('hidden');
+      if (err.field && form[err.field]) { form[err.field].setAttribute('aria-invalid', 'true'); form[err.field].focus(); }
+    }
+
+    function go(user) {
+      const next = qs.get('next');
+      if (next && next.startsWith('/') && !next.startsWith('//')) return (location.href = next);
+      location.href = user.role === 'authority' ? '/dashboard' : '/app';
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = $('#submit');
+      btn.disabled = true;
+      try {
+        const f = Object.fromEntries(new FormData(form));
+        let user;
+        if (mode === 'login') {
+          user = await api('/api/auth/login', { method: 'POST', body: { username: f.username, password: f.password } });
+        } else {
+          user = await api('/api/auth/register', { method: 'POST', body: { ...f, role, ...(coords || {}) } });
+        }
+        go(user);
+      } catch (err) { fail(err); btn.disabled = false; }
+    });
+
+    async function demo(username) {
+      try { go(await api('/api/auth/login', { method: 'POST', body: { username, password: 'demo123' } })); }
+      catch (err) { mode = 'login'; render(); fail(err); }
+    }
+    $$('[data-demo]').forEach((b) => b.addEventListener('click', () => demo(b.dataset.demo)));
+    if (qs.get('demo') === 'citizen') demo('demo');
+    if (qs.get('demo') === 'responder') demo('square');
+
+    // Already signed in? Skip the form.
+    if (!qs.get('demo')) api('/api/me').then(go).catch(() => {});
+  </script>
+</body>
+</html>

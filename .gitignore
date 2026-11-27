@@ -1,0 +1,6 @@
+out/
+data/
+sosync.properties
+*.p12
+*.tmp
+.claude/

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dispatch — SOSync</title>
+  <meta name="theme-color" content="#0b1019">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" href="/"><span class="brand-mark"><i data-icon="sos"></i></span>SOSync <span class="brand-sub">Dispatch</span></a>
+      <div class="station">
+        <span class="st-icon" id="stIcon"></span>
+        <div><b id="stName">—</b><small id="stType">—</small></div>
+      </div>
+      <nav class="side-nav" aria-label="Dashboard">
+        <button data-page="live" aria-current="page"><i data-icon="grid"></i> Live incidents <span class="count hidden" id="navCount">0</span></button>
+        <button data-page="reports"><i data-icon="chart"></i> Reports</button>
+        <button data-page="station"><i data-icon="truck"></i> Fleet &amp; station</button>
+      </nav>
+      <div class="side-foot">
+        <button class="btn ghost block sm" id="soundBtn"><i data-icon="sound" class="sm"></i> Enable alert sound</button>
+        <div class="conn" id="conn"><span class="dot"></span> Connecting…</div>
+        <button class="btn link block" id="logoutBtn"><i data-icon="logout" class="sm"></i> Sign out</button>
+      </div>
+    </aside>
+
+    <div class="content">
+      <!-- LIVE -->
+      <section class="page" id="page-live">
+        <header class="page-head">
+          <div><h1>Live incidents</h1><p class="muted" id="liveSub">Alerts assigned to your station appear here instantly.</p></div>
+        </header>
+        <div class="kpis">
+          <div class="kpi"><small>New alerts</small><b class="c-sos" id="kNew">0</b></div>
+          <div class="kpi"><small>En route</small><b class="c-warn" id="kRoute">0</b></div>
+          <div class="kpi"><small>On scene</small><b class="c-info" id="kScene">0</b></div>
+          <div class="kpi"><small>Free units</small><b id="kUnits">0</b><div class="meter"><i id="kMeter"></i></div></div>
+        </div>
+        <div class="live-grid">
+          <div class="inc-col">
+            <div class="filter-row" role="group" aria-label="Filter">
+              <button class="chip on" data-filter="open">Active</button>
+              <button class="chip" data-filter="closed">Closed (1 h)</button>
+            </div>
+            <div class="inc-list" id="incList"></div>
+          </div>
+          <div class="map-col card">
+            <div id="map" class="dmap"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- REPORTS -->
+      <section class="page hidden" id="page-reports">
+        <header class="page-head"><div><h1>Reports</h1><p class="muted">Everything your station has handled on SOSync.</p></div></header>
+        <div class="kpis">
+          <div class="kpi"><small>Total incidents</small><b id="rTotal">0</b></div>
+          <div class="kpi"><small>Resolved</small><b class="c-ok" id="rResolved">0</b></div>
+          <div class="kpi"><small>Avg. time to accept</small><b id="rAvg">—</b></div>
+          <div class="kpi"><small>Cancelled / false alarm</small><b id="rCancelled">0</b></div>
+        </div>
+        <div class="report-grid">
+          <div class="card pad"><h2 class="card-h">By status</h2><div id="chStatus" class="chart"></div></div>
+          <div class="card pad"><h2 class="card-h">By emergency type</h2><div id="chType" class="chart"></div></div>
+          <div class="card pad wide"><h2 class="card-h">Last 14 days</h2><div id="chDays" class="chart"></div></div>
+        </div>
+        <div class="card table-card">
+          <h2 class="card-h pad">All incidents</h2>
+          <div class="table-wrap"><table class="tbl" id="allTable"><thead><tr><th>#</th><th>Type</th><th>Citizen</th><th>Reported</th><th>Distance</th><th>Our status</th><th>Incident</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- STATION -->
+      <section class="page hidden" id="page-station">
+        <header class="page-head"><div><h1>Fleet &amp; station</h1><p class="muted">Dispatch uses your location and free units to decide when you're the nearest responder.</p></div></header>
+        <div class="station-grid">
+          <form class="card pad stack" id="stationForm" novalidate>
+            <h2 class="card-h">Station details</h2>
+            <label class="field"><span>Station name</span><input class="input" name="name"></label>
+            <div class="grid-2">
+              <label class="field"><span>Phone (direct line)</span><input class="input" name="phone" type="tel"></label>
+              <label class="field"><span>Email</span><input class="input" name="email" type="email"></label>
+            </div>
+            <div class="grid-2">
+              <label class="field"><span>District</span><select class="input" name="district" id="sDistrict"></select></label>
+              <label class="field"><span>Units in fleet</span><input class="input" name="totalUnits" type="number" min="1" max="500"></label>
+            </div>
+            <label class="field"><span>Address</span><input class="input" name="address"></label>
+            <div class="form-error hidden" id="stationError" role="alert"></div>
+            <button class="btn primary" type="submit">Save station</button>
+          </form>
+          <div class="card loc-card">
+            <div class="pad"><h2 class="card-h">Station location</h2><p class="muted small">Click the map to move your station pin, or use this device's GPS.</p></div>
+            <div id="stationMap" class="smap"></div>
+            <div class="pad row-between"><span class="mono small muted" id="stCoords">—</span><button class="btn ghost sm" id="stLocate"><i data-icon="locate" class="sm"></i> Use my location</button></div>
+          </div>
+          <div class="card pad fleet">
+            <h2 class="card-h">Fleet right now</h2>
+            <div class="fleet-bar" id="fleetBar"></div>
+            <div class="fleet-legend" id="fleetLegend"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- DETAIL DRAWER -->
+    <aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="dTitle">
+      <div class="drawer-head">
+        <button class="btn ghost icon-only" id="dClose" aria-label="Close details"><i data-icon="x"></i></button>
+        <div class="dh-text"><span class="faint small mono" id="dId"></span><h2 id="dTitle">Incident</h2></div>
+        <span class="pill" id="dPill"></span>
+      </div>
+      <div class="drawer-body" id="dBody"></div>
+      <div class="drawer-actions" id="dActions"></div>
+    </aside>
+  </div>
+
+  <nav class="mobile-nav" aria-label="Dashboard">
+    <button data-page="live" aria-current="page"><i data-icon="grid"></i><span>Live</span></button>
+    <button data-page="reports"><i data-icon="chart"></i><span>Reports</span></button>
+    <button data-page="station"><i data-icon="truck"></i><span>Fleet</span></button>
+  </nav>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script type="module" src="/js/dashboard.js"></script>
+</body>
+</html>

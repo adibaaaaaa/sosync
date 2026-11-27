@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>SOSync</title>
+  <meta name="theme-color" content="#e11d2e">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="boot" id="boot"><span class="brand-mark"><i data-icon="sos"></i></span></div>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="hello">
+        <small id="greet">Hello</small>
+        <b id="userName">—</b>
+      </div>
+      <div class="top-right">
+        <button class="gps-chip" id="gpsChip" type="button" aria-live="polite"><span class="dot"></span><span id="gpsText">Locating…</span></button>
+      </div>
+    </header>
+
+    <!-- HOME -------------------------------------------------------------->
+    <main class="view" id="view-home">
+      <div class="offline-note hidden" id="offlineNote"><i data-icon="alert" class="sm"></i> You're offline. SOS will fall back to calling 999 and texting your contacts.</div>
+
+      <section class="sos-wrap">
+        <button class="sos-btn" id="sosBtn" type="button" data-type="SOS" aria-describedby="sosHint">
+          <span class="sos-ring"></span><span class="sos-ring r2"></span>
+          <span class="sos-core"><b>SOS</b><small>Tap for help</small></span>
+        </button>
+        <p class="sos-hint" id="sosHint">Alerts police, ambulance &amp; fire near you, plus your emergency contacts</p>
+      </section>
+
+      <section>
+        <h2 class="section-title pad-x">Or tell us what's happening</h2>
+        <div class="types" id="types"></div>
+      </section>
+
+      <a class="hotline" id="hotline" href="tel:999">
+        <span class="hl-icon"><i data-icon="phone"></i></span>
+        <span class="hl-text"><b>Call <span class="hl-num">999</span> directly</b><small>National Emergency Service · free from any phone</small></span>
+        <i data-icon="chevron" class="faint"></i>
+      </a>
+
+      <button class="contacts-card card" id="contactsCard" type="button">
+        <span class="cc-avatars" id="ccAvatars"></span>
+        <span class="cc-text"><b id="ccTitle">Emergency contacts</b><small id="ccSub">Add people to alert automatically</small></span>
+        <i data-icon="chevron" class="faint"></i>
+      </button>
+
+      <button class="install-card card hidden" id="installCard" type="button">
+        <span class="hl-icon soft"><i data-icon="download"></i></span>
+        <span class="cc-text"><b>Install SOSync</b><small>Open it from your home screen in one tap</small></span>
+      </button>
+    </main>
+
+    <!-- ACTIVE EMERGENCY ---------------------------------------------------->
+    <main class="view hidden" id="view-active">
+      <section class="status-hero" id="statusHero">
+        <div class="sh-top">
+          <span class="sh-type" id="shType"></span>
+          <span class="pill live" id="shPill"><span class="dot"></span>Live</span>
+        </div>
+        <h1 id="shTitle">Help is being alerted</h1>
+        <p id="shSub"></p>
+        <div class="progress" id="progress">
+          <span data-step="0">Sent</span><span data-step="1">Accepted</span><span data-step="2">Arrived</span><span data-step="3">Safe</span>
+        </div>
+      </section>
+
+      <a class="call-big" id="callBig" href="tel:999"><i data-icon="phone" class="lg"></i><span>Call <b class="hl-num">999</b> now</span></a>
+
+      <section class="sect">
+        <div class="block-head"><h2 class="section-title">Responders</h2><span class="faint small" id="locAge"></span></div>
+        <div id="responders" class="stack"></div>
+      </section>
+
+      <section class="map-card card">
+        <div id="map" class="map" role="img" aria-label="Map of your location and responders"></div>
+        <div class="map-foot">
+          <span id="mapLoc" class="small muted">Waiting for GPS…</span>
+          <button class="btn ghost sm" id="shareBtn"><i data-icon="share" class="sm"></i> Share live location</button>
+        </div>
+      </section>
+
+      <section class="sect">
+        <div class="block-head"><h2 class="section-title">Family &amp; friends</h2></div>
+        <div id="notices" class="stack"></div>
+        <a class="btn ghost block" id="smsFallback" href="#"><i data-icon="message" class="sm"></i> Also text them from my phone</a>
+      </section>
+
+      <section class="sect guide card pad" id="guide">
+        <div class="block-head">
+          <h2>While you wait</h2>
+          <button class="btn ghost sm" id="voiceBtn" type="button"><i data-icon="sound" class="sm"></i> Play voice guide</button>
+        </div>
+        <div class="guide-cols">
+          <div><h3 class="do"><i data-icon="check" class="sm"></i> Do</h3><ol id="todo"></ol></div>
+          <div><h3 class="dont"><i data-icon="x" class="sm"></i> Don't</h3><ol id="nottodo"></ol></div>
+        </div>
+      </section>
+
+      <section class="sect">
+        <h2 class="section-title">Timeline</h2>
+        <ol class="timeline" id="timeline"></ol>
+      </section>
+
+      <section class="end-actions">
+        <button class="btn ok lg block" id="safeBtn"><i data-icon="check"></i> I'm safe — help received</button>
+        <button class="btn link block" id="cancelIncBtn">Cancel — this was a false alarm</button>
+      </section>
+    </main>
+
+    <!-- HISTORY ------------------------------------------------------------>
+    <main class="view hidden" id="view-history">
+      <h1 class="page-title">History</h1>
+      <div id="historyList" class="stack"></div>
+    </main>
+
+    <!-- PROFILE ------------------------------------------------------------>
+    <main class="view hidden" id="view-profile">
+      <h1 class="page-title">Profile</h1>
+      <form id="profileForm" class="stack-lg" novalidate>
+        <section class="card pad stack">
+          <h2 class="card-title"><i data-icon="user" class="sm"></i> About you</h2>
+          <label class="field"><span>Full name</span><input class="input" name="name" autocomplete="name"></label>
+          <div class="grid-2">
+            <label class="field"><span>Phone</span><input class="input" name="phone" type="tel" inputmode="tel"></label>
+            <label class="field"><span>Email</span><input class="input" name="email" type="email" inputmode="email"></label>
+          </div>
+          <div class="grid-2">
+            <label class="field"><span>Gender</span>
+              <select class="input" name="gender"><option value="">—</option><option>Female</option><option>Male</option><option>Other</option></select>
+            </label>
+            <label class="field"><span>Age</span><input class="input" name="age" inputmode="numeric"></label>
+          </div>
+          <div class="grid-2">
+            <label class="field"><span>District</span><select class="input" name="district" id="pDistrict"></select></label>
+            <label class="field"><span>NID (optional)</span><input class="input" name="nid" inputmode="numeric"></label>
+          </div>
+        </section>
+
+        <section class="card pad stack">
+          <h2 class="card-title"><i data-icon="drop" class="sm"></i> Medical ID <span class="faint small">shared with responders only</span></h2>
+          <label class="field"><span>Blood group</span>
+            <select class="input" name="bloodGroup"><option value="">Unknown</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select>
+          </label>
+          <label class="field"><span>Allergies</span><input class="input" name="allergies" placeholder="e.g. Penicillin, peanuts"></label>
+          <label class="field"><span>Conditions &amp; medication</span><textarea class="input" name="medicalNotes" placeholder="e.g. Asthma — inhaler in bag"></textarea></label>
+        </section>
+
+        <section class="card pad stack" id="contactsSection">
+          <div class="block-head">
+            <h2 class="card-title"><i data-icon="users" class="sm"></i> Emergency contacts</h2>
+            <button class="btn ghost sm" type="button" id="addContact"><i data-icon="plus" class="sm"></i> Add</button>
+          </div>
+          <p class="small muted">They get an SMS with your live location and an automated phone call when you send an SOS.</p>
+          <div id="contactRows" class="stack"></div>
+        </section>
+
+        <section class="card pad stack">
+          <h2 class="card-title"><i data-icon="settings" class="sm"></i> When I press SOS</h2>
+          <label class="toggle-row"><span><b>Open the 999 dialer</b><small>On your phone, right after the alert is sent</small></span><span class="switch"><input type="checkbox" name="autoDial"><i></i></span></label>
+          <label class="toggle-row"><span><b>Play voice guidance</b><small>Spoken do's and don'ts while you wait</small></span><span class="switch"><input type="checkbox" name="voiceGuide"><i></i></span></label>
+          <label class="field"><span>Seconds to cancel an accidental tap</span>
+            <select class="input" name="countdown"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option><option value="15">15 seconds</option></select>
+          </label>
+        </section>
+
+        <div class="form-error hidden" id="profileError" role="alert"></div>
+        <button class="btn primary lg block" type="submit" id="saveProfile">Save changes</button>
+        <button class="btn ghost block" type="button" id="logoutBtn"><i data-icon="logout" class="sm"></i> Sign out</button>
+      </form>
+    </main>
+
+    <nav class="tabbar" aria-label="App">
+      <button data-tab="home" aria-current="page"><i data-icon="home"></i><span>Home</span></button>
+      <button data-tab="history"><i data-icon="history"></i><span>History</span></button>
+      <button data-tab="profile"><i data-icon="user"></i><span>Profile</span></button>
+    </nav>
+  </div>
+
+  <!-- COUNTDOWN OVERLAY -->
+  <div class="countdown hidden" id="countdown" role="alertdialog" aria-modal="true" aria-labelledby="cdTitle">
+    <div class="cd-inner">
+      <p class="cd-kicker" id="cdKicker">Sending SOS alert</p>
+      <div class="cd-ring">
+        <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" class="track"/><circle cx="60" cy="60" r="54" class="bar" id="cdBar"/></svg>
+        <span class="cd-num mono" id="cdNum">10</span>
+      </div>
+      <h2 id="cdTitle">Help will be alerted</h2>
+      <ul class="cd-list" id="cdList"></ul>
+      <div class="cd-actions">
+        <button class="btn lg block cd-now" id="cdNow">Send now</button>
+        <button class="btn lg block cd-cancel" id="cdCancel"><i data-icon="x"></i> Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OFFLINE FALLBACK -->
+  <div class="countdown fallback hidden" id="fallback" role="alertdialog" aria-modal="true" aria-labelledby="fbTitle">
+    <div class="cd-inner">
+      <span class="fb-icon"><i data-icon="alert" class="lg"></i></span>
+      <h2 id="fbTitle">Couldn't reach SOSync</h2>
+      <p class="fb-sub">Your phone has no connection to the server. Call for help directly:</p>
+      <div class="cd-actions">
+        <a class="btn lg block cd-now" href="tel:999"><i data-icon="phone"></i> Call 999</a>
+        <a class="btn lg block cd-cancel" id="fbSms" href="#"><i data-icon="message"></i> Text my contacts</a>
+        <button class="btn link block" id="fbRetry" style="color:#fff">Try sending again</button>
+        <button class="btn link block" id="fbClose" style="color:#fff;opacity:.7">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <dialog class="sheet" id="confirmDlg">
+    <form method="dialog">
+      <h2 id="confirmTitle">Are you sure?</h2>
+      <p class="muted" id="confirmText"></p>
+      <div class="sheet-actions">
+        <button class="btn ghost lg" value="no">Go back</button>
+        <button class="btn primary lg" value="yes" id="confirmYes">Yes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <audio id="voice" preload="none"></audio>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
