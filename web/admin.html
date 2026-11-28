@@ -24,6 +24,9 @@
     .ctl-bar .count { margin-left: 2px; }
     .ctl-bar .right { margin-left: auto; display: flex; gap: 12px; align-items: center; font-size: 13px; }
     .ctl-bar .btn.link { color: #b5ada2; }
+    .ctl-bar .right > *, .ctl-bar nav button { white-space: nowrap; }
+    .ctl-label { color: #7f776c; font-size: 12px; white-space: nowrap; }
+    @media (max-width: 1000px) { .ctl-label, #mode { display: none; } }
     .ctl main { padding: 24px; display: grid; gap: 18px; max-width: 1400px; margin: 0 auto; }
     .ctl-kpis { grid-template-columns: repeat(5, 1fr); }
     .attn { display: grid; gap: 10px; }
@@ -52,7 +55,7 @@
   <div class="ctl">
     <header class="ctl-bar">
       <a class="brand" href="/"><span class="brand-mark"><i data-icon="sos"></i></span>SOSync</a>
-      <span class="mono faint" style="color:#7f776c">control room</span>
+      <span class="mono ctl-label">control room</span>
       <nav aria-label="Control room">
         <button data-page="ops" aria-current="page"><i data-icon="grid" class="sm"></i> Operations <span class="count hidden" id="escCount">0</span></button>
         <button data-page="stations"><i data-icon="police" class="sm"></i> Stations <span class="count hidden" id="reviewCount">0</span></button>

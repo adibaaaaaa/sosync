@@ -140,7 +140,7 @@ export const clock = (ts) => new Date(ts).toLocaleTimeString(undefined, { hour: 
 export const dateTime = (ts) => new Date(ts).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
 export const STATE_LABEL = {
-  PENDING: 'Alerting', EN_ROUTE: 'On the way', ON_SCENE: 'Arrived', DONE: 'Done', CANCELLED: 'Cancelled', UNAVAILABLE: 'No station',
+  PENDING: 'Alerting', EN_ROUTE: 'On the way', ON_SCENE: 'Arrived', DONE: 'Done', CANCELLED: 'Cancelled', UNAVAILABLE: 'Unanswered',
   NEW: 'New', DISPATCHED: 'Dispatched', RESOLVED: 'Resolved',
 };
 

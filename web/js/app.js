@@ -272,7 +272,7 @@ function announceChanges(a, b) {
     if (x.state === 'EN_ROUTE') { toast(`${x.serviceLabel} is on the way`, { sub: `${x.authorityName}${x.etaMin ? ` · about ${x.etaMin} min` : ''}`, kind: 'ok', ms: 6000 }); navigator.vibrate?.([200, 80, 200]); }
     if (x.state === 'ON_SCENE') { toast(`${x.serviceLabel} has arrived`, { sub: 'Look out for the responders.', kind: 'ok', ms: 6000 }); navigator.vibrate?.([400]); }
   }
-  if (a.status !== b.status && b.status === 'RESOLVED') toast('Emergency resolved', { sub: 'Take care. 🏥', kind: 'ok' });
+  if (a.status !== b.status && b.status === 'RESOLVED') toast('Emergency resolved', { sub: 'Take care.', kind: 'ok' });
 }
 
 function showActive(inc, past = false) {
@@ -330,7 +330,7 @@ function renderActive() {
   // responders
   $('#responders').innerHTML = inc.assignments.map((a) => {
     const meta = a.state === 'UNAVAILABLE'
-      ? `No ${esc(a.serviceLabel.toLowerCase())} station on SOSync nearby — call ${esc(S.meta.hotline)}`
+      ? `No ${esc(a.serviceLabel.toLowerCase())} station has accepted — call ${esc(S.meta.hotline)}`
       : `${esc(a.authorityName)}${a.distanceKm != null ? ` · ${a.distanceKm} km` : ''}`;
     const eta = a.state === 'EN_ROUTE' && a.etaMin ? `<span class="eta">~${a.etaMin} min</span>` : '';
     const phone = a.authorityPhone || (a.state === 'UNAVAILABLE' ? S.meta.hotline : null);
