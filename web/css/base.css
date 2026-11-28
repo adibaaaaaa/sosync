@@ -215,7 +215,8 @@ textarea.input { min-height: 84px; resize: vertical; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(-10px) scale(.97); } }
 
 /* ---------- map markers */
-.leaflet-container { font-family: var(--font); background: var(--surface-2); }
+/* isolation keeps Leaflet's internal z-indexes (400–1000) from painting over drawers and tab bars */
+.leaflet-container { font-family: var(--font); background: var(--surface-2); isolation: isolate; z-index: 0; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .osm-tiles { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.6); }
 }

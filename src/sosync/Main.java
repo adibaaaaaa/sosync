@@ -77,21 +77,27 @@ public class Main {
             https.createContext("/", router);
             https.setExecutor(executor);
             https.start();
-            for (String ip : lanAddresses()) System.out.println("  On your phone  https://" + ip + ":" + tlsPort + "/app");
+            for (String[] ip : lanAddresses()) {
+                System.out.println("  On your phone  https://" + ip[0] + ":" + tlsPort + "/app   (" + ip[1] + ")");
+            }
         }
         System.out.println();
     }
 
-    private static java.util.List<String> lanAddresses() {
-        java.util.List<String> out = new java.util.ArrayList<>();
+    /** [ip, adapter name] for each LAN address; Wi-Fi adapters listed first. */
+    private static java.util.List<String[]> lanAddresses() {
+        java.util.List<String[]> out = new java.util.ArrayList<>();
         try {
             for (NetworkInterface ni : Collections.list(NetworkInterface.getNetworkInterfaces())) {
                 if (!ni.isUp() || ni.isLoopback() || ni.isVirtual()) continue;
                 for (InetAddress a : Collections.list(ni.getInetAddresses())) {
-                    if (a instanceof java.net.Inet4Address && a.isSiteLocalAddress()) out.add(a.getHostAddress());
+                    if (a instanceof java.net.Inet4Address && a.isSiteLocalAddress()) {
+                        out.add(new String[]{a.getHostAddress(), ni.getDisplayName()});
+                    }
                 }
             }
         } catch (Exception ignored) {}
+        out.sort(java.util.Comparator.comparingInt(x -> x[1].toLowerCase().matches(".*(wi-?fi|wireless|wlan).*") ? 0 : 1));
         return out;
     }
 }
