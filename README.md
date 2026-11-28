@@ -22,6 +22,11 @@ Then open:
 | Website | http://localhost:8080/ |
 | Citizen app | http://localhost:8080/app |
 | Responder dashboard | http://localhost:8080/dashboard |
+| Control room (admin) | http://localhost:8080/admin |
+
+The control-room login is `admin`. Its password comes from `ADMIN_PASSWORD`, or, if that isn't set, it is generated and printed once in the console on first start.
+
+**To put it online for real people, follow [DEPLOY.md](DEPLOY.md).**
 
 On first run the app creates demo data. All demo accounts use the password **`demo123`**:
 
@@ -50,6 +55,20 @@ For each service, SOSync picks the **nearest station with a free unit**:
 - If the alert went out before GPS locked, the first GPS fix re-routes it to the nearest station.
 - If a station declines, the next nearest one is alerted automatically.
 - If no station is registered nearby, the app tells the citizen to call 999.
+
+## Safety: making sure help is real and arrives
+
+| Safeguard | What it does |
+|---|---|
+| **Station approval** | New hospitals/stations start "waiting for approval" and get no emergencies until the control room checks they're real. |
+| **Phone verification** | Citizens confirm their number with a 6-digit SMS code. Unverified callers can still get help, but responders see a flag. |
+| **No alert left waiting** | A station has 60 s to accept (`ACCEPT_TIMEOUT_SEC`). After that the alert moves to the next nearest station. When none are left, the control room is alerted to dispatch by hand. |
+| **Online stations first** | Stations whose dashboard is open right now are preferred, then ones with free units, then the nearest. |
+| **Push notifications** | Responders' phones are woken by new alerts even with the dashboard closed. Citizens are told when help is on the way. (Standard Web Push, tested against RFC 8291's test vector.) |
+| **Station texts** | With SMS configured, each assigned station also gets a text with the location. |
+| **Abuse limits** | 8 wrong passwords → 15 min lockout. 5 sign-ups per hour per network. 8 alerts per citizen per day. Responders can mark false alarms. The control room can suspend repeat offenders, who are then told to call 999. |
+| **Durability** | Atomic writes, daily backups (last 14 kept), and a save on shutdown. |
+| **Security headers** | Content Security Policy, HSTS on HTTPS, no framing, HttpOnly session cookies, JSON-only API writes. |
 
 ## Calling 999 and emergency contacts: what it really does
 
@@ -89,6 +108,7 @@ src/sosync/
   service/
     DispatchService.java      routing: type -> services -> nearest station with free units
     NotificationService.java  SMS + voice calls to contacts (Twilio) / demo mode
+    PushService.java          Web Push (VAPID + RFC 8291 encryption), no libraries
     Store.java                embedded JSON database (data/sosync.json)
     Seed.java                 demo stations around Dhaka
   api/Api.java                every /api route
@@ -99,6 +119,8 @@ web/
   login.html                  sign in / register (citizen or responder)
   app.html + js/app.js        citizen app (PWA)
   dashboard.html + js/...     responder dashboard
+  admin.html + js/admin.js    control room: escalations, station approval, abuse
+  privacy.html, terms.html    legal templates (have them reviewed)
   track.html                  live status page for emergency contacts
   sw.js, manifest.webmanifest installable app + offline shell
 ```

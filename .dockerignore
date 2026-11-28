@@ -1,0 +1,6 @@
+out/
+data/
+.git/
+.claude/
+sosync.properties
+*.p12

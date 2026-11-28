@@ -42,7 +42,33 @@ public class Store {
         }
     }
 
+    /** A browser/phone that asked to receive push notifications for one account. */
+    public static class PushSub implements Json.Serializable {
+        public String channel;  // user:12 | authority:3 | admin
+        public String endpoint;
+        public String p256dh;
+        public String auth;
+        public long createdAt;
+
+        public Map<String, Object> toJson() {
+            return Json.map("channel", channel, "endpoint", endpoint, "p256dh", p256dh, "auth", auth, "createdAt", createdAt);
+        }
+
+        static PushSub from(Map<String, Object> m) {
+            PushSub p = new PushSub();
+            p.channel = Json.str(m, "channel");
+            p.endpoint = Json.str(m, "endpoint");
+            p.p256dh = Json.str(m, "p256dh");
+            p.auth = Json.str(m, "auth");
+            p.createdAt = Json.lng(m, "createdAt", 0);
+            return p;
+        }
+    }
+
     private final Path file;
+    private final List<PushSub> pushSubs = new ArrayList<>();
+    /** Small key/value settings: admin password hash, VAPID keys… */
+    private final Map<String, Object> meta = new java.util.LinkedHashMap<>();
     private final List<User> users = new ArrayList<>();
     private final List<Authority> authorities = new ArrayList<>();
     private final List<Incident> incidents = new ArrayList<>();
@@ -63,6 +89,8 @@ public class Store {
             for (Object o : Json.list(root, "users")) users.add(User.from(Json.obj(o)));
             for (Object o : Json.list(root, "authorities")) authorities.add(Authority.from(Json.obj(o)));
             for (Object o : Json.list(root, "incidents")) incidents.add(Incident.from(Json.obj(o)));
+            for (Object o : Json.list(root, "pushSubscriptions")) pushSubs.add(PushSub.from(Json.obj(o)));
+            meta.putAll(Json.obj(root.get("meta")));
             long now = System.currentTimeMillis();
             for (Object o : Json.list(root, "sessions")) {
                 Session s = Session.from(Json.obj(o));
@@ -78,8 +106,8 @@ public class Store {
 
     public synchronized void save() {
         Map<String, Object> root = Json.map(
-                "version", 1, "users", users, "authorities", authorities,
-                "incidents", incidents, "sessions", sessions);
+                "version", 2, "meta", meta, "users", users, "authorities", authorities,
+                "incidents", incidents, "sessions", sessions, "pushSubscriptions", pushSubs);
         try {
             Files.createDirectories(file.toAbsolutePath().getParent());
             Path tmp = file.resolveSibling(file.getFileName() + ".tmp");
@@ -88,6 +116,55 @@ public class Store {
         } catch (IOException e) {
             System.err.println("[store] save failed: " + e.getMessage());
         }
+    }
+
+    /**
+     * Keeps one copy of the database per day in data/backups (last 14 days).
+     * Called by a background timer; cheap because the file is small.
+     */
+    public synchronized void backup() {
+        try {
+            if (!Files.exists(file)) return;
+            Path dir = file.toAbsolutePath().getParent().resolve("backups");
+            Files.createDirectories(dir);
+            String day = java.time.LocalDate.now().toString();
+            Path target = dir.resolve("sosync-" + day + ".json");
+            Files.copy(file, target, StandardCopyOption.REPLACE_EXISTING);
+            try (var s = Files.list(dir)) {
+                List<Path> all = s.filter(p -> p.getFileName().toString().startsWith("sosync-")).sorted().toList();
+                for (int i = 0; i < all.size() - 14; i++) Files.deleteIfExists(all.get(i));
+            }
+        } catch (IOException e) {
+            System.err.println("[store] backup failed: " + e.getMessage());
+        }
+    }
+
+    // ------------------------------------------------------------------- meta
+
+    public synchronized String meta(String key) {
+        Object v = meta.get(key);
+        return v == null ? null : String.valueOf(v);
+    }
+
+    public synchronized void setMeta(String key, String value) {
+        meta.put(key, value);
+        save();
+    }
+
+    // ------------------------------------------------------------------- push
+
+    public synchronized void addPush(PushSub p) {
+        pushSubs.removeIf(x -> x.endpoint.equals(p.endpoint));
+        pushSubs.add(p);
+        save();
+    }
+
+    public synchronized List<PushSub> push(String channel) {
+        return pushSubs.stream().filter(p -> p.channel.equals(channel)).toList();
+    }
+
+    public synchronized void removePush(String endpoint) {
+        if (pushSubs.removeIf(p -> p.endpoint.equals(endpoint))) save();
     }
 
     // ------------------------------------------------------------------ users
@@ -113,6 +190,8 @@ public class Store {
     }
 
     public synchronized int userCount() { return users.size(); }
+
+    public synchronized List<User> users() { return List.copyOf(users); }
 
     // ------------------------------------------------------------ authorities
 
@@ -171,6 +250,11 @@ public class Store {
         if (token == null) return Optional.empty();
         long now = System.currentTimeMillis();
         return sessions.stream().filter(s -> s.token.equals(token) && s.expiresAt > now).findFirst();
+    }
+
+    public synchronized void removeSessionsFor(String role, long subjectId) {
+        sessions.removeIf(s -> s.role.equals(role) && s.subjectId == subjectId);
+        save();
     }
 
     public synchronized void removeSession(String token) {

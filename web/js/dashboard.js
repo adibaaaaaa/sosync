@@ -1,6 +1,7 @@
 import {
   api, live, toast, icon, hydrateIcons, $, $$, esc, ago, clock, dateTime, tileLayer,
   TYPE_ICON, SERVICE_ICON, STATE_LABEL, registerSW, logout, ApiError,
+  enablePush, pushSupported, pushActive,
 } from '/js/core.js';
 
 /* global L */
@@ -28,23 +29,30 @@ try {
   if (e instanceof ApiError && e.status === 401) location.replace('/login?next=/dashboard&role=authority');
   throw e;
 }
-if (S.me.role !== 'authority') location.replace('/app');
+if (S.me.role === 'admin') location.replace('/admin');
+else if (S.me.role !== 'authority') location.replace('/app');
 S.meta = await api('/api/meta');
 
 renderStation();
-initMap();
-await loadIncidents();
+if (S.me.status !== 'APPROVED') {
+  showGate();
+} else {
+  initMap();
+  await loadIncidents();
+}
+setupPushButton();
 
 live('/api/stream', {
   'incident.new': (i) => upsert(i, true),
   'incident.update': (i) => upsert(i),
   'incident.location': (i) => upsert(i),
   'incident.removed': ({ id }) => { S.incidents.delete(id); if (S.selected === id) closeDrawer(); renderLive(); },
+  'station.status': (st) => { if (st.status !== S.me.status) location.reload(); },
 }, (on) => {
   const c = $('#conn');
   c.classList.toggle('on', on);
   c.innerHTML = `<span class="dot"></span> ${on ? 'Live — receiving alerts' : 'Reconnecting…'}`;
-  if (on) loadIncidents(); // catch anything missed while disconnected
+  if (on && S.page !== 'gate') loadIncidents(); // catch anything missed while disconnected
 });
 
 // -------------------------------------------------------------- station
@@ -125,7 +133,9 @@ function renderLive() {
           <span>${icon('clock', 'sm')} ${ago(i.createdAt)}</span>
           ${m.distanceKm != null ? `<span>${icon('pin', 'sm')} ${m.distanceKm} km${m.state === 'EN_ROUTE' && m.etaMin ? ` · ETA ${m.etaMin} min` : ''}</span>` : '<span>No GPS</span>'}
           ${i.citizen?.bloodGroup ? `<span>${icon('drop', 'sm')} ${esc(i.citizen.bloodGroup)}</span>` : ''}
+          ${m.state === 'PENDING' ? `<span class="left mono" data-deadline="${m.updatedAt + (i.acceptTimeoutSec || 60) * 1000}"></span>` : ''}
         </span>
+        ${flagTags(i)}
       </button>`;
     }).join('');
     $$('.inc', box).forEach((b) => b.addEventListener('click', () => openDrawer(+b.dataset.id)));
@@ -200,6 +210,7 @@ function renderDrawer() {
   const dir = i.lat != null ? `https://www.google.com/maps/dir/?api=1&destination=${i.lat},${i.lng}&travelmode=driving` : null;
   const others = i.assignments.filter((a) => a.authorityId !== S.me.id);
   $('#dBody').innerHTML = `
+    ${flagNotes(i)}
     ${i.lat != null ? `<div class="dmini" id="miniMap"></div>
       <div class="row-between"><span class="small muted mono">${i.lat.toFixed(5)}, ${i.lng.toFixed(5)}${i.accuracy ? ` · ±${Math.round(i.accuracy)} m` : ''} · ${ago(i.locationAt)}</span>
       <a class="btn ghost sm" href="${dir}" target="_blank" rel="noopener">${icon('nav', 'sm')} Directions</a></div>`
@@ -228,8 +239,8 @@ function renderDrawer() {
   const open = isOpen(i);
   if (!open) act.innerHTML = '';
   else if (m.state === 'PENDING') act.innerHTML = `<button class="btn ghost lg" data-act="decline">Decline</button><button class="btn sos lg" data-act="accept">${icon('truck')} Accept &amp; dispatch</button>`;
-  else if (m.state === 'EN_ROUTE') act.innerHTML = `<button class="btn primary lg" data-act="arrived">${icon('pin')} Mark arrived on scene</button>`;
-  else if (m.state === 'ON_SCENE') act.innerHTML = `<button class="btn ok lg" data-act="resolve">${icon('check')} Mark complete</button>`;
+  else if (m.state === 'EN_ROUTE') act.innerHTML = `<button class="btn ghost lg" data-act="false-alarm">False alarm</button><button class="btn primary lg" data-act="arrived">${icon('pin')} Mark arrived</button>`;
+  else if (m.state === 'ON_SCENE') act.innerHTML = `<button class="btn ghost lg" data-act="false-alarm">False alarm</button><button class="btn ok lg" data-act="resolve">${icon('check')} Mark complete</button>`;
   else act.innerHTML = '';
   $$('[data-act]', act).forEach((b) => b.addEventListener('click', () => respond(i.id, b.dataset.act, b)));
 
@@ -248,13 +259,14 @@ function renderDrawer() {
 
 async function respond(id, action, btn) {
   if (action === 'decline' && !confirm('Decline this alert? It will be sent to the next nearest station.')) return;
+  if (action === 'false-alarm' && !confirm('Report this as a false alarm? The incident closes for every service and counts against the caller.')) return;
   btn.disabled = true;
   try {
     const inc = await api(`/api/authority/incidents/${id}/${action}`, { method: 'POST', body: {} });
     if (action === 'decline') { S.incidents.delete(id); closeDrawer(); toast('Alert passed to the next nearest station'); return; }
     S.incidents.set(id, inc);
     stopAlarm();
-    toast({ accept: 'Unit dispatched — the citizen can see you are on the way', arrived: 'Marked on scene', resolve: 'Incident complete' }[action], { kind: 'ok' });
+    toast({ accept: 'Unit dispatched — the citizen can see you are on the way', arrived: 'Marked on scene', resolve: 'Incident complete', 'false-alarm': 'Closed as a false alarm' }[action], { kind: 'ok' });
     renderLive();
     renderDrawer();
   } catch (e) {
@@ -302,7 +314,6 @@ $('#soundBtn').addEventListener('click', async () => {
   if (S.sound) {
     S.audio = S.audio || new (window.AudioContext || window.webkitAudioContext)();
     await S.audio.resume();
-    if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
     siren();
     setTimeout(stopAlarm, 900);
   } else stopAlarm();
@@ -451,3 +462,66 @@ $$('[data-filter]').forEach((b) => b.addEventListener('click', () => {
 $('#logoutBtn').addEventListener('click', logout);
 
 setInterval(() => { if (S.page === 'live') renderLive(); }, 30000);
+
+
+// --------------------------------------------------------- trust flags
+const FLAG_TEXT = {
+  UNVERIFIED_PHONE: ['Unverified phone', 'The caller has not confirmed their phone number. Treat as genuine until proven otherwise.'],
+  REPEAT_FALSE_ALARMS: ['Repeat false alarms', 'This caller has several cancelled or false-alarm reports. Call them to confirm.'],
+};
+function flagTags(i) {
+  const f = (i.flags || []).filter((x) => FLAG_TEXT[x]);
+  return f.length ? `<span class="flags">${f.map((x) => `<span class="pill FAILED">${esc(FLAG_TEXT[x][0])}</span>`).join('')}</span>` : '';
+}
+function flagNotes(i) {
+  return (i.flags || []).filter((x) => FLAG_TEXT[x]).map((x) => `<div class="info wide alert"><small>${esc(FLAG_TEXT[x][0])}</small><b>${esc(FLAG_TEXT[x][1])}</b></div>`).join('');
+}
+
+// Live "time left to accept" on new alerts.
+setInterval(() => {
+  $$('[data-deadline]').forEach((el) => {
+    const s = Math.max(0, Math.round((+el.dataset.deadline - Date.now()) / 1000));
+    el.textContent = s ? `${s}s to accept` : 'moving to next station…';
+    el.classList.toggle('urgent', s <= 15);
+  });
+}, 1000);
+
+// ------------------------------------------------- approval gate
+function showGate() {
+  S.page = 'gate';
+  const suspended = S.me.status === 'SUSPENDED';
+  // Hide (don't delete) the normal pages so the rest of the script can still wire them up.
+  $$('.content > .page').forEach((p) => p.classList.add('hidden'));
+  document.querySelector('.content').insertAdjacentHTML('afterbegin', `
+    <section class="gate">
+      <span class="gate-icon">${icon(suspended ? 'alert' : 'clock', 'lg')}</span>
+      <h1>${suspended ? 'This station is suspended' : 'Waiting for approval'}</h1>
+      <p class="lead muted">${suspended
+        ? 'The SOSync control room has paused emergency dispatches to this station. Contact SOSync to restore access.'
+        : `Thanks for registering <b>${esc(S.me.name)}</b>. The SOSync control room checks every station before it can receive emergencies, so citizens only ever reach real responders. This page will update by itself the moment you are approved.`}</p>
+      ${suspended ? '' : `<ul class="gate-list">
+        <li>${S.me.lat != null ? icon('check', 'sm') : icon('alert', 'sm')} Station location ${S.me.lat != null ? 'set' : 'missing: set it under Fleet &amp; station once approved'}</li>
+        <li>${icon('check', 'sm')} Direct line ${esc(S.me.phone || '')}</li>
+        <li>${icon('check', 'sm')} ${esc(String(S.me.totalUnits))} units in fleet</li></ul>`}
+    </section>`);
+  document.querySelector('.side-nav').classList.add('hidden');
+  document.querySelector('.mobile-nav')?.classList.add('hidden');
+}
+
+// ------------------------------------------------------- push alerts
+async function setupPushButton() {
+  const btn = $('#pushBtn');
+  if (!btn) return;
+  if (!pushSupported()) { btn.classList.add('hidden'); return; }
+  const on = await pushActive();
+  const paint = (v) => { btn.innerHTML = v ? `${icon('bell', 'sm')} <span>Phone alerts on</span>` : `${icon('bell', 'sm')} <span>Alert my phone too</span>`; btn.disabled = v; };
+  paint(on);
+  btn.addEventListener('click', async () => {
+    try { await enablePush(); paint(true); toast('This device will get alerts even when the dashboard is closed', { kind: 'ok' }); }
+    catch (e) { toast(e.message, { kind: 'error', ms: 7000 }); }
+  });
+}
+
+// Opened from a push notification: /dashboard?incident=12
+const wanted = +new URLSearchParams(location.search).get('incident');
+if (wanted && S.incidents.has(wanted)) openDrawer(wanted);

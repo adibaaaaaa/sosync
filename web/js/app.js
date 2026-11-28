@@ -1,6 +1,7 @@
 import {
   api, live, toast, icon, hydrateIcons, $, $$, esc, ago, clock, dateTime, tileLayer,
   TYPE_ICON, SERVICE_ICON, STATE_LABEL, isTouchPhone, registerSW, logout, ApiError,
+  enablePush, pushSupported, pushActive,
 } from '/js/core.js';
 
 /* global L */
@@ -38,6 +39,7 @@ S.meta = await api('/api/meta');
 renderHeader();
 renderTypes();
 renderContactsCard();
+renderBanners();
 setHotline();
 startGps();
 setupInstall();
@@ -215,7 +217,8 @@ async function send(type, fromTap) {
     afterSend(inc, fromTap);
   } catch (e) {
     if (e.status === 401) return location.replace('/login?next=/app');
-    showFallback();
+    // 0 = no connection; 403/429 = account blocked or rate-limited. Every path ends at 999.
+    showFallback(e.status ? e.message : null);
   }
 }
 
@@ -236,8 +239,11 @@ function smsLink(inc) {
   return `sms:${nums}?&body=${encodeURIComponent(body)}`;
 }
 
-function showFallback() {
+function showFallback(message) {
   const fb = $('#fallback');
+  $('#fbTitle').textContent = message ? 'Alert not sent' : 'Couldn’t reach SOSync';
+  $('#fallback .fb-sub').textContent = message || 'Your phone has no connection to the server. Call for help directly:';
+  $('#fbRetry').classList.toggle('hidden', !!message);
   $('#fbSms').href = smsLink(null);
   $('#fbSms').classList.toggle('hidden', !(S.me.contacts || []).length);
   fb.classList.remove('hidden');
@@ -291,7 +297,8 @@ function heroText(inc) {
   const moving = inc.assignments.filter((a) => a.state === 'EN_ROUTE');
   const eta = moving.map((a) => a.etaMin).filter(Boolean).sort((x, y) => x - y)[0];
   switch (inc.status) {
-    case 'NEW': return ['Alerting responders…', inc.guide?.tagline || 'Your alert is being routed to the nearest stations.'];
+    case 'NEW': if (inc.escalated) return ['Call 999 now', 'No station has accepted yet. The SOSync control room has been alerted and is dispatching by hand.'];
+      return ['Alerting responders…', inc.guide?.tagline || 'Your alert is being routed to the nearest stations.'];
     case 'DISPATCHED': return ['Help is on the way', `${moving.map((a) => a.authorityName).join(' & ')}${eta ? ` · about ${eta} min away` : ''}`];
     case 'ON_SCENE': return ['Responders have arrived', 'Have you received help? Tap “I’m safe” once you have.'];
     case 'RESOLVED': return ['You’re safe', `Resolved ${ago(inc.closedAt)}. Take care.`];
@@ -305,7 +312,7 @@ function renderActive() {
   const open = isOpen(inc);
   const t = S.meta.types.find((x) => x.code === inc.type);
   const hero = $('#statusHero');
-  hero.className = `status-hero ${{ DISPATCHED: 'dispatched', ON_SCENE: 'onscene', RESOLVED: 'resolved', CANCELLED: 'cancelled' }[inc.status] || ''}`;
+  hero.className = `status-hero ${{ DISPATCHED: 'dispatched', ON_SCENE: 'onscene', RESOLVED: 'resolved', CANCELLED: 'cancelled' }[inc.status] || (inc.escalated ? 'escalated' : '')}`;
   $('#shType').innerHTML = `${icon(TYPE_ICON[inc.type], 'sm')} ${esc(t?.label || inc.type)} · ${clock(inc.createdAt)}`;
   $('#shPill').classList.toggle('hidden', !open);
   const [title, sub] = heroText(inc);
@@ -528,7 +535,10 @@ $('#profileForm').addEventListener('submit', async (e) => {
   btn.disabled = true;
   $$('[aria-invalid]', f).forEach((x) => x.removeAttribute('aria-invalid'));
   try {
+    const wasVerified = S.me.phoneVerified;
     S.me = await api('/api/me', { method: 'PUT', body });
+    renderBanners();
+    if (wasVerified && !S.me.phoneVerified) openVerify(true);
     renderHeader();
     renderContactsCard();
     $('#profileError').classList.add('hidden');
@@ -606,3 +616,84 @@ function setupOffline() {
 
 // Refresh "x min ago" labels.
 setInterval(() => { if (S.active && !$('#view-active').classList.contains('hidden')) $('#locAge').textContent = S.active.locationAt ? `Location updated ${ago(S.active.locationAt)}` : ''; }, 15000);
+
+
+// ------------------------------------------------------- trust banners
+async function renderBanners() {
+  const box = $('#banners');
+  const out = [];
+  if (S.me.suspended) {
+    out.push(`<div class="banner danger"><span class="bi">${icon('alert')}</span><b>Your account is suspended</b>
+      <small>SOS alerts from this account are paused after repeated false alarms. In an emergency, call ${esc(S.meta.hotline)}.</small></div>`);
+  }
+  if (!S.me.phoneVerified) {
+    out.push(`<div class="banner"><span class="bi">${icon('phone')}</span><b>Verify your phone number</b>
+      <small>Responders trust verified callers first. It takes 20 seconds.</small>
+      <div class="row"><button class="btn primary sm" data-act="verify">Verify now</button></div></div>`);
+  }
+  if (pushSupported() && Notification.permission === 'default' && !(await pushActive())) {
+    out.push(`<div class="banner"><span class="bi">${icon('bell')}</span><b>Get told when help is on the way</b>
+      <small>A notification even if your screen is off.</small>
+      <div class="row"><button class="btn ghost sm" data-act="push">Turn on notifications</button></div></div>`);
+  } else if (window.Notification?.permission === 'granted') {
+    pushActive();
+  }
+  box.innerHTML = out.join('');
+  box.querySelector('[data-act=verify]')?.addEventListener('click', () => openVerify(true));
+  box.querySelector('[data-act=push]')?.addEventListener('click', async () => {
+    try { await enablePush(); toast('Notifications on', { kind: 'ok' }); renderBanners(); }
+    catch (e) { toast(e.message, { kind: 'error', ms: 7000 }); }
+  });
+}
+
+// ------------------------------------------------------- phone verify
+async function openVerify(sendNew) {
+  const d = $('#verifyDlg');
+  $('#verifyText').textContent = `We sent a 6-digit code by SMS to ${S.me.phone}.`;
+  $('#verifyError').classList.add('hidden');
+  $('#verifyForm').code.value = '';
+  let demo = null;
+  try { demo = sessionStorage.getItem('sosync-demo-code'); sessionStorage.removeItem('sosync-demo-code'); } catch { /* private mode */ }
+  if (sendNew && !demo) {
+    try {
+      const r = await api('/api/auth/resend-code', { method: 'POST', body: {} });
+      demo = r.demoCode || null;
+    } catch (e) { if (e.status !== 429) toast(e.message, { kind: 'error' }); }
+  }
+  showDemoCode(demo);
+  if (!d.open) d.showModal();
+  $('#verifyForm').code.focus();
+}
+
+function showDemoCode(code) {
+  const el = $('#demoCode');
+  el.classList.toggle('hidden', !code);
+  if (code) el.textContent = `Demo mode (no SMS provider yet): your code is ${code}`;
+}
+
+$('#verifyForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = $('#verifyError');
+  try {
+    S.me = await api('/api/auth/verify-phone', { method: 'POST', body: { code: e.target.code.value } });
+    $('#verifyDlg').close();
+    toast('Phone verified', { kind: 'ok' });
+    renderBanners();
+  } catch (x) {
+    err.textContent = x.message;
+    err.classList.remove('hidden');
+  }
+});
+$('#resendBtn').addEventListener('click', async () => {
+  try {
+    const r = await api('/api/auth/resend-code', { method: 'POST', body: {} });
+    showDemoCode(r.demoCode);
+    toast('New code sent');
+  } catch (x) { toast(x.message, { kind: 'error' }); }
+});
+$('#verifyLater').addEventListener('click', () => $('#verifyDlg').close());
+
+if (new URLSearchParams(location.search).get('verify') === '1' && !S.me.phoneVerified) {
+  history.replaceState(null, '', '/app');
+  openVerify(false);
+}

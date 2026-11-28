@@ -57,4 +57,10 @@ public class SseHub {
     }
 
     public int connected() { return clients.size(); }
+
+    /** True while at least one browser is listening on this channel (e.g. a station's dashboard is open). */
+    public boolean isOnline(String channel) {
+        for (Client c : clients) if (c.channel.equals(channel)) return true;
+        return false;
+    }
 }

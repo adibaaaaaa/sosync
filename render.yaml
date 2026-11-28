@@ -1,0 +1,23 @@
+# Render.com blueprint (alternative to Fly.io). Needs a paid instance for the persistent disk.
+services:
+  - type: web
+    name: sosync
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: sosync-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_FROM_NUMBER
+        sync: false

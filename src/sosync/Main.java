@@ -12,6 +12,8 @@ import java.nio.file.Path;
 import java.security.KeyStore;
 import java.util.Collections;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 import sosync.api.Api;
@@ -21,6 +23,7 @@ import sosync.http.StaticHandler;
 import sosync.service.Config;
 import sosync.service.DispatchService;
 import sosync.service.NotificationService;
+import sosync.service.PushService;
 import sosync.service.Seed;
 import sosync.service.Store;
 
@@ -41,10 +44,23 @@ public class Main {
 
         SseHub hub = new SseHub();
         NotificationService notifier = new NotificationService(cfg);
-        DispatchService dispatch = new DispatchService(store, hub, notifier);
+        PushService push = new PushService(store, cfg);
+        DispatchService dispatch = new DispatchService(store, hub, notifier, push, cfg);
 
         Router router = new Router(new StaticHandler(home.resolve("web")));
-        new Api(store, dispatch, notifier, hub, cfg).register(router);
+        Api api = new Api(store, dispatch, notifier, push, hub, cfg);
+        api.register(router);
+
+        // Watchdog: re-route alerts nobody accepted, escalate to the control room; plus housekeeping.
+        ScheduledExecutorService timers = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "sosync-timers");
+            t.setDaemon(true);
+            return t;
+        });
+        timers.scheduleWithFixedDelay(safe(dispatch::tick), 5, 5, TimeUnit.SECONDS);
+        timers.scheduleWithFixedDelay(safe(store::backup), 0, 6, TimeUnit.HOURS);
+        timers.scheduleWithFixedDelay(safe(api::sweep), 1, 1, TimeUnit.HOURS);
+        Runtime.getRuntime().addShutdownHook(new Thread(store::save));
 
         // Virtual threads: each open live-update stream costs almost nothing.
         var executor = Executors.newVirtualThreadPerTaskExecutor();
@@ -59,6 +75,7 @@ public class Main {
         System.out.println("  Website    http://localhost:" + port + "/");
         System.out.println("  Citizen    http://localhost:" + port + "/app");
         System.out.println("  Responder  http://localhost:" + port + "/dashboard");
+        System.out.println("  Control    http://localhost:" + port + "/admin");
         System.out.println("  Contact alerts: " + (notifier.live() ? "LIVE via Twilio" : "demo mode (no Twilio keys)"));
 
         // Optional HTTPS so phones on the same Wi-Fi get GPS (browsers only allow it on secure pages).
@@ -85,6 +102,12 @@ public class Main {
     }
 
     /** [ip, adapter name] for each LAN address; Wi-Fi adapters listed first. */
+    private static Runnable safe(Runnable r) {
+        return () -> {
+            try { r.run(); } catch (Exception e) { System.err.println("[timer] " + e); }
+        };
+    }
+
     private static java.util.List<String[]> lanAddresses() {
         java.util.List<String[]> out = new java.util.ArrayList<>();
         try {

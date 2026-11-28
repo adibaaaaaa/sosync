@@ -39,6 +39,7 @@ public final class Seed {
         u.bloodGroup = "B+";
         u.allergies = "Penicillin";
         u.district = "Dhaka";
+        u.phoneVerified = true;
         User.Contact mum = new User.Contact();
         mum.name = "Ammu";
         mum.relation = "Mother";
@@ -65,6 +66,7 @@ public final class Seed {
         a.lat = lat;
         a.lng = lng;
         a.totalUnits = units;
+        a.status = Authority.Status.APPROVED;
         a.phone = String.format("0100000%04d", store.authorities(x -> true).size() + 1);
         store.addAuthority(a);
     }

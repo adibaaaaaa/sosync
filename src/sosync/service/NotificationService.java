@@ -36,6 +36,7 @@ public class NotificationService {
 
     private final String sid, token, from, baseUrl;
     private final boolean callStations;
+    private final boolean stationSms;
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
     private final ExecutorService pool = Executors.newFixedThreadPool(4, r -> {
         Thread t = new Thread(r, "notify");
@@ -49,6 +50,7 @@ public class NotificationService {
         this.from = cfg.get("TWILIO_FROM_NUMBER", null);
         this.baseUrl = stripSlash(cfg.get("PUBLIC_BASE_URL", "http://localhost:" + cfg.getInt("PORT", 8080)));
         this.callStations = cfg.getBool("CALL_STATIONS", false);
+        this.stationSms = cfg.getBool("STATION_SMS", true);
     }
 
     public boolean live() {
@@ -76,6 +78,34 @@ public class NotificationService {
             onDone.accept(out);
         });
     }
+
+    /**
+     * Sends a phone-verification code. Returns true if it went out by SMS; false in demo mode
+     * (the caller then shows the code on screen so the flow can still be tried).
+     */
+    public boolean sendOtp(String phone, String code) {
+        String to = Validation.toE164(phone);
+        if (!live() || Validation.isDemoNumber(to)) {
+            System.out.println("[notify] (demo) verification code for " + to + ": " + code);
+            return false;
+        }
+        Notice n = send("SMS", "verify", to, () -> twilio("Messages.json", Map.of("To", to, "From", from,
+                "Body", "Your SOSync code is " + code + ". It expires in 10 minutes. Never share it.")));
+        return "SENT".equals(n.status);
+    }
+
+    /** Text the station's direct line too, in case nobody is watching the dashboard (STATION_SMS, default on). */
+    public void smsStation(String stationName, String phone, Structure type, Incident inc, Consumer<Notice> onDone) {
+        if (!stationSms || phone == null) return;
+        String to = Validation.toE164(phone);
+        String map = Geo.mapsLink(inc.lat, inc.lng);
+        String body = "SOSync DISPATCH: " + type.label() + " emergency assigned to " + stationName
+                + (map != null ? ". Location: " + map : "") + ". Accept it on your SOSync dashboard: " + baseUrl + "/dashboard";
+        pool.submit(() -> onDone.accept(send("SMS", stationName, to, () -> twilio("Messages.json",
+                Map.of("To", to, "From", from, "Body", body)))));
+    }
+
+    public String baseUrl() { return baseUrl; }
 
     /** Optional: robo-call the assigned station's own line (CALL_STATIONS=true). */
     public void callStation(String stationName, String phone, User user, Structure type, Consumer<Notice> onDone) {

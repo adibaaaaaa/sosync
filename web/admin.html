@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Control room — SOSync</title>
+  <meta name="theme-color" content="#1b1814">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <style>
+    .ctl { position: relative; z-index: 2; }
+    .ctl-bar { position: sticky; top: 0; z-index: var(--z-nav); display: flex; align-items: center; gap: 18px; padding: 12px 24px; background: #1b1814; color: #f1ece4; }
+    .ctl-bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 4px; background: repeating-linear-gradient(-45deg, var(--sos) 0 10px, transparent 10px 20px); }
+    .ctl-bar .brand { color: #f1ece4; }
+    .ctl-bar nav { display: flex; gap: 4px; margin-left: 12px; }
+    .ctl-bar nav button { border: 0; background: none; color: #b5ada2; padding: 8px 12px; border-radius: 6px; font-weight: 500; cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+    .ctl-bar nav button[aria-current="page"] { background: #2e2924; color: #f1ece4; }
+    .ctl-bar .count { margin-left: 2px; }
+    .ctl-bar .right { margin-left: auto; display: flex; gap: 12px; align-items: center; font-size: 13px; }
+    .ctl-bar .btn.link { color: #b5ada2; }
+    .ctl main { padding: 24px; display: grid; gap: 18px; max-width: 1400px; margin: 0 auto; }
+    .ctl-kpis { grid-template-columns: repeat(5, 1fr); }
+    .attn { display: grid; gap: 10px; }
+    .attn-item { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 14px; align-items: center; padding: 14px 16px; border-radius: 10px; border: 1px solid var(--sos); background: color-mix(in srgb, var(--sos) 6%, var(--surface)); }
+    .attn-item .ti { --c: var(--t-sos); grid-row: span 2; width: 42px; height: 42px; border-radius: 8px; display: grid; place-items: center; color: var(--c); background: color-mix(in srgb, var(--c) 13%, transparent); }
+    .attn-item b { font-family: var(--display); font-size: 17px; letter-spacing: -0.02em; }
+    .attn-item .meta { grid-column: 2; color: var(--ink-2); font-size: 13px; }
+    .attn-item .act { grid-row: span 2; grid-column: 3; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+    .attn-item select { min-height: 38px; max-width: 260px; }
+    .two { display: grid; grid-template-columns: 1.1fr .9fr; gap: 16px; }
+    .ctl-map { height: 420px; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+    .two > .stack { align-content: start; }
+    .row-list { display: grid; gap: 8px; max-height: 390px; overflow: auto; align-content: start; }
+    .dot-on { width: 8px; height: 8px; border-radius: 2px; display: inline-block; background: var(--ink-3); }
+    .dot-on.on { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+    .tbl td .btn { min-height: 30px; }
+    .empty-line { padding: 18px; color: var(--ink-2); text-align: center; border: 1px dashed var(--line-2); border-radius: 10px; }
+    @media (max-width: 1000px) { .two { grid-template-columns: 1fr; } .ctl-kpis { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 640px) {
+      .ctl-bar { flex-wrap: wrap; padding: 12px 16px; } .ctl-bar nav { order: 3; margin: 0; width: 100%; overflow-x: auto; } .ctl main { padding: 16px; }
+      .ctl-kpis { grid-template-columns: 1fr 1fr; } .attn-item { grid-template-columns: auto 1fr; } .attn-item .act { grid-column: 1 / -1; grid-row: auto; justify-content: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ctl">
+    <header class="ctl-bar">
+      <a class="brand" href="/"><span class="brand-mark"><i data-icon="sos"></i></span>SOSync</a>
+      <span class="mono faint" style="color:#7f776c">control room</span>
+      <nav aria-label="Control room">
+        <button data-page="ops" aria-current="page"><i data-icon="grid" class="sm"></i> Operations <span class="count hidden" id="escCount">0</span></button>
+        <button data-page="stations"><i data-icon="police" class="sm"></i> Stations <span class="count hidden" id="reviewCount">0</span></button>
+        <button data-page="users"><i data-icon="users" class="sm"></i> Citizens</button>
+      </nav>
+      <div class="right">
+        <span class="mono" id="mode"></span>
+        <button class="btn ghost sm" id="pushBtn" style="color:#f1ece4;border-color:#3d3730"><i data-icon="bell" class="sm"></i> Alert my phone</button>
+        <button class="btn link" id="logoutBtn">Sign out</button>
+      </div>
+    </header>
+
+    <main>
+      <div class="kpis ctl-kpis">
+        <div class="kpi"><small>Open emergencies</small><b id="kOpen">0</b></div>
+        <div class="kpi"><small>Need manual dispatch</small><b class="c-sos" id="kEsc">0</b></div>
+        <div class="kpi"><small>Stations online</small><b class="c-ok" id="kOnline">0</b></div>
+        <div class="kpi"><small>Awaiting approval</small><b class="c-warn" id="kReview">0</b></div>
+        <div class="kpi"><small>Alerts in 24 h</small><b id="kToday">0</b></div>
+      </div>
+
+      <section class="page" id="page-ops">
+        <div class="sect stack">
+          <span class="section-title">Needs attention</span>
+          <div class="attn" id="attn"></div>
+        </div>
+        <div class="two">
+          <div class="ctl-map" id="map"></div>
+          <div class="stack">
+            <span class="section-title">All open emergencies</span>
+            <div class="row-list" id="openList"></div>
+          </div>
+        </div>
+        <div class="card table-card">
+          <h2 class="card-h pad">Closed in the last 24 h</h2>
+          <div class="table-wrap"><table class="tbl" id="recentTbl"><thead><tr><th>#</th><th>Type</th><th>Citizen</th><th>Reported</th><th>Outcome</th><th>Reason</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <section class="page hidden" id="page-stations">
+        <div class="card table-card">
+          <h2 class="card-h pad">Stations</h2>
+          <div class="table-wrap"><table class="tbl" id="stationsTbl"><thead><tr><th></th><th>Station</th><th>Service</th><th>District</th><th>Direct line</th><th>Units free</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+
+      <section class="page hidden" id="page-users">
+        <div class="card table-card">
+          <h2 class="card-h pad">Citizens <span class="faint mono" style="font-size:13px">sorted by false alarms</span></h2>
+          <div class="table-wrap"><table class="tbl" id="usersTbl"><thead><tr><th>Name</th><th>Phone</th><th>District</th><th>Verified</th><th>False alarms</th><th>Contacts</th><th>Status</th><th></th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>

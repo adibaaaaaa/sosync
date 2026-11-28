@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
   <link rel="stylesheet" href="/css/base.css">
   <link rel="stylesheet" href="/css/app.css">
@@ -34,6 +34,7 @@
     <!-- HOME -------------------------------------------------------------->
     <main class="view" id="view-home">
       <div class="offline-note hidden" id="offlineNote"><i data-icon="alert" class="sm"></i> You're offline. SOS will fall back to calling 999 and texting your contacts.</div>
+      <div id="banners" class="stack"></div>
 
       <section class="sos-wrap">
         <button class="sos-btn" id="sosBtn" type="button" data-type="SOS" aria-describedby="sosHint">
@@ -232,6 +233,21 @@
         <button class="btn ghost lg" value="no">Go back</button>
         <button class="btn primary lg" value="yes" id="confirmYes">Yes</button>
       </div>
+    </form>
+  </dialog>
+
+  <dialog class="sheet" id="verifyDlg" aria-labelledby="verifyTitle">
+    <form id="verifyForm" novalidate>
+      <h2 id="verifyTitle">Verify your phone</h2>
+      <p class="muted" id="verifyText">We sent a 6-digit code by SMS.</p>
+      <input class="input otp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\d{6}" aria-label="6-digit code" required>
+      <p class="demo-code hidden" id="demoCode"></p>
+      <div class="form-error hidden" id="verifyError" role="alert"></div>
+      <div class="sheet-actions">
+        <button class="btn ghost lg" type="button" id="resendBtn">Resend</button>
+        <button class="btn primary lg" type="submit">Verify</button>
+      </div>
+      <button class="btn link block" type="button" id="verifyLater">Later</button>
     </form>
   </dialog>
 

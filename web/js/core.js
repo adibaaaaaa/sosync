@@ -167,6 +167,38 @@ export function registerSW() {
   }
 }
 
+// ------------------------------------------------------------------ push
+export function pushSupported() {
+  return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && window.isSecureContext;
+}
+
+/** Ask permission (must be called from a tap) and register this device for push alerts. */
+export async function enablePush() {
+  if (!pushSupported()) throw new Error('This browser can’t receive notifications. On iPhone, add SOSync to your Home Screen first.');
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error('Notifications are blocked. Allow them in your browser settings.');
+  const reg = await navigator.serviceWorker.register('/sw.js');
+  await navigator.serviceWorker.ready;
+  const { key } = await api('/api/push/key');
+  const raw = Uint8Array.from(atob(key.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+  let sub = await reg.pushManager.getSubscription();
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: raw });
+  await api('/api/push/subscribe', { method: 'POST', body: sub.toJSON() });
+  return true;
+}
+
+/** True if this device is already subscribed (re-registers silently so the server has it). */
+export async function pushActive() {
+  if (!pushSupported() || Notification.permission !== 'granted') return false;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration('/sw.js') || await navigator.serviceWorker.register('/sw.js');
+    const sub = await reg.pushManager.getSubscription();
+    if (!sub) return false;
+    api('/api/push/subscribe', { method: 'POST', body: sub.toJSON() }).catch(() => {});
+    return true;
+  } catch { return false; }
+}
+
 export async function logout() {
   try { await api('/api/auth/logout', { method: 'POST', body: {} }); } catch { /* ignore */ }
   location.href = '/login';

@@ -81,5 +81,19 @@ public class Router implements HttpHandler {
         h.set("Referrer-Policy", "same-origin");
         h.set("X-Frame-Options", "DENY");
         h.set("Permissions-Policy", "geolocation=(self), microphone=(), camera=()");
+        boolean https = ex instanceof com.sun.net.httpserver.HttpsExchange
+                || "https".equalsIgnoreCase(ex.getRequestHeaders().getFirst("X-Forwarded-Proto"));
+        if (https) h.set("Strict-Transport-Security", "max-age=31536000");
+        h.set("Content-Security-Policy", String.join("; ",
+                "default-src 'self'",
+                "script-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com",
+                "style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com",
+                "font-src 'self' https://fonts.gstatic.com",
+                "img-src 'self' data: https://*.tile.openstreetmap.org https://tile.openstreetmap.org https://cdnjs.cloudflare.com",
+                "media-src 'self'",
+                "connect-src 'self'",
+                "frame-ancestors 'none'",
+                "base-uri 'self'",
+                "form-action 'self'"));
     }
 }

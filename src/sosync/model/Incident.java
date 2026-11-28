@@ -26,6 +26,12 @@ public class Incident implements Json.Serializable {
     public long createdAt;
     public long updatedAt;
     public long closedAt;
+    /** No station accepted in time — the control room has been alerted to dispatch manually. */
+    public boolean escalated;
+    /** Why a closed incident was closed, e.g. "False alarm (marked by responder)". */
+    public String closeReason;
+    /** Warnings for responders, e.g. UNVERIFIED_PHONE, REPEAT_FALSE_ALARMS. */
+    public List<String> flags = new ArrayList<>();
     public List<Assignment> assignments = new ArrayList<>();
     public List<Notice> notices = new ArrayList<>();
     public List<Event> timeline = new ArrayList<>();
@@ -141,6 +147,7 @@ public class Incident implements Json.Serializable {
                 "id", id, "shareCode", shareCode, "userId", userId, "type", type, "status", status,
                 "lat", lat, "lng", lng, "accuracy", accuracy, "locationAt", locationAt, "note", note,
                 "district", district, "createdAt", createdAt, "updatedAt", updatedAt, "closedAt", closedAt,
+                "escalated", escalated, "closeReason", closeReason, "flags", flags,
                 "assignments", assignments, "notices", notices, "timeline", timeline);
     }
 
@@ -160,6 +167,9 @@ public class Incident implements Json.Serializable {
         i.createdAt = Json.lng(m, "createdAt", 0);
         i.updatedAt = Json.lng(m, "updatedAt", 0);
         i.closedAt = Json.lng(m, "closedAt", 0);
+        i.escalated = Json.bool(m, "escalated", false);
+        i.closeReason = Json.str(m, "closeReason");
+        for (Object o : Json.list(m, "flags")) i.flags.add(String.valueOf(o));
         for (Object o : Json.list(m, "assignments")) i.assignments.add(Assignment.from(Json.obj(o)));
         for (Object o : Json.list(m, "notices")) i.notices.add(Notice.from(Json.obj(o)));
         for (Object o : Json.list(m, "timeline")) i.timeline.add(Event.from(Json.obj(o)));

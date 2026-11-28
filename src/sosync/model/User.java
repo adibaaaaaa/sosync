@@ -29,6 +29,18 @@ public class User implements Json.Serializable {
     public boolean voiceGuide = true;
     public long createdAt;
 
+    // --- trust & safety
+    /** Proved ownership of {@link #phone} with a one-time SMS code. */
+    public boolean phoneVerified;
+    public String otpHash;
+    public long otpExpiresAt;
+    public long otpSentAt;
+    public int otpAttempts;
+    /** Emergencies cancelled by the citizen or flagged as false alarms by responders. */
+    public int falseAlarms;
+    /** Suspended by an administrator after abuse. Suspended users are told to call 999. */
+    public boolean suspended;
+
     public static class Contact implements Json.Serializable {
         public String name;
         public String phone;
@@ -50,35 +62,50 @@ public class User implements Json.Serializable {
         }
     }
 
-    /** Copies every editable field (not id, username or password) from a validated draft. */
+    /** Copies every editable field (not id, username, password or trust flags) from a validated draft. */
     public void copyProfileFrom(User d) {
+        if (d.phone != null && !d.phone.equals(phone)) phoneVerified = false; // new number must be re-verified
         name = d.name; gender = d.gender; age = d.age; phone = d.phone; nid = d.nid; email = d.email;
         bloodGroup = d.bloodGroup; allergies = d.allergies; medicalNotes = d.medicalNotes; district = d.district;
         contacts = d.contacts; autoDial = d.autoDial; countdown = d.countdown; voiceGuide = d.voiceGuide;
     }
 
-    /** Storage form — includes the password hash. */
+    /** Storage form — includes secrets. */
     public Map<String, Object> toJson() {
         Map<String, Object> m = publicView();
         m.put("passwordHash", passwordHash);
+        m.put("otpHash", otpHash);
+        m.put("otpExpiresAt", otpExpiresAt);
+        m.put("otpSentAt", otpSentAt);
+        m.put("otpAttempts", otpAttempts);
         return m;
     }
 
-    /** What the API returns — never the hash. */
+    /** What the API returns to the citizen — never secrets. */
     public Map<String, Object> publicView() {
         return Json.map(
                 "id", id, "role", "user", "username", username, "name", name, "gender", gender, "age", age,
                 "phone", phone, "nid", nid, "email", email, "bloodGroup", bloodGroup, "allergies", allergies,
                 "medicalNotes", medicalNotes, "district", district, "contacts", contacts,
-                "autoDial", autoDial, "countdown", countdown, "voiceGuide", voiceGuide, "createdAt", createdAt);
+                "autoDial", autoDial, "countdown", countdown, "voiceGuide", voiceGuide, "createdAt", createdAt,
+                "phoneVerified", phoneVerified, "falseAlarms", falseAlarms, "suspended", suspended);
     }
 
     /** The slice of a citizen's data a responder needs on scene. */
     public Map<String, Object> responderView() {
         return Json.map(
                 "id", id, "name", name, "gender", gender, "age", age, "phone", phone,
+                "phoneVerified", phoneVerified, "falseAlarms", falseAlarms,
                 "bloodGroup", bloodGroup, "allergies", allergies, "medicalNotes", medicalNotes,
                 "district", district, "contacts", contacts);
+    }
+
+    /** Admin console row. */
+    public Map<String, Object> adminView() {
+        return Json.map(
+                "id", id, "username", username, "name", name, "phone", phone, "district", district,
+                "phoneVerified", phoneVerified, "falseAlarms", falseAlarms, "suspended", suspended,
+                "contacts", contacts.size(), "createdAt", createdAt);
     }
 
     public static User from(Map<String, Object> m) {
@@ -101,6 +128,13 @@ public class User implements Json.Serializable {
         u.countdown = (int) Json.lng(m, "countdown", 10);
         u.voiceGuide = Json.bool(m, "voiceGuide", true);
         u.createdAt = Json.lng(m, "createdAt", 0);
+        u.phoneVerified = Json.bool(m, "phoneVerified", false);
+        u.otpHash = Json.str(m, "otpHash");
+        u.otpExpiresAt = Json.lng(m, "otpExpiresAt", 0);
+        u.otpSentAt = Json.lng(m, "otpSentAt", 0);
+        u.otpAttempts = (int) Json.lng(m, "otpAttempts", 0);
+        u.falseAlarms = (int) Json.lng(m, "falseAlarms", 0);
+        u.suspended = Json.bool(m, "suspended", false);
         return u;
     }
 }

@@ -44,7 +44,9 @@ public class StaticHandler implements HttpHandler {
                 Path html = root.resolve(p.substring(1) + ".html").normalize();
                 if (html.startsWith(root) && Files.isRegularFile(html)) file = html;
                 else {
-                    byte[] nf = "<!doctype html><title>Not found</title><p>Page not found. <a href=\"/\">Go home</a>".getBytes();
+                    Path custom = root.resolve("404.html");
+                    byte[] nf = Files.isRegularFile(custom) ? Files.readAllBytes(custom)
+                            : "<!doctype html><title>Not found</title><p>Page not found. <a href=\"/\">Go home</a>".getBytes();
                     ex.getResponseHeaders().set("Content-Type", "text/html; charset=utf-8");
                     ex.sendResponseHeaders(404, nf.length);
                     try (OutputStream os = ex.getResponseBody()) { os.write(nf); }

@@ -9,23 +9,26 @@
   <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/base.css">
   <style>
     body { min-height: 100dvh; display: grid; grid-template-columns: 1fr 1fr; }
-    .side { position: relative; overflow: hidden; padding: 40px; display: flex; flex-direction: column; justify-content: space-between; color: #fff;
-      background: radial-gradient(120% 90% at 20% 10%, #ff4d5c 0%, #e11d2e 38%, #8f0f1a 100%); }
-    .side::after { content: ""; position: absolute; right: -160px; bottom: -160px; width: 520px; height: 520px; border-radius: 50%; border: 2px solid rgba(255,255,255,.18); box-shadow: 0 0 0 60px rgba(255,255,255,.05), 0 0 0 120px rgba(255,255,255,.035); }
-    .side .brand { color: #fff; }
-    .side .brand-mark { background: #fff; } .side .brand-mark svg { stroke: var(--sos); }
-    .side h1 { font-size: clamp(32px, 3.6vw, 48px); font-weight: 800; letter-spacing: -0.04em; max-width: 14ch; }
-    .side p { opacity: .85; max-width: 40ch; margin-top: 14px; font-size: 16px; }
-    .side .hot { position: relative; z-index: 1; display: inline-flex; gap: 10px; align-items: center; padding: 12px 16px; border-radius: 14px; background: rgba(0,0,0,.22); text-decoration: none; font-weight: 700; width: fit-content; }
-    .main { display: grid; place-items: center; padding: 32px 16px; }
+    .side { position: relative; z-index: 2; overflow: hidden; padding: 40px; display: flex; flex-direction: column; justify-content: space-between; color: #f1ece4; background: #1b1814; }
+    .side::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 10px; background: repeating-linear-gradient(-45deg, var(--sos) 0 12px, transparent 12px 24px); }
+    /* dial bezel motif */
+    .side::after { content: ""; position: absolute; right: -180px; bottom: -180px; width: 560px; height: 560px; border-radius: 50%;
+      background: repeating-conic-gradient(rgba(241,236,228,.22) 0 .8deg, transparent .8deg 6deg);
+      -webkit-mask: radial-gradient(circle, transparent 60%, #000 60.5%, #000 68%, transparent 68.5%); mask: radial-gradient(circle, transparent 60%, #000 60.5%, #000 68%, transparent 68.5%); }
+    .side .brand { color: #f1ece4; }
+    .side h1 { font-size: clamp(36px, 4vw, 58px); font-weight: 800; letter-spacing: -0.05em; max-width: 13ch; line-height: .98; }
+    .side h1 em { font-style: normal; color: #ec5435; }
+    .side p { color: #b5ada2; max-width: 40ch; margin-top: 16px; font-size: 16px; }
+    .side .hot { position: relative; z-index: 1; display: inline-flex; gap: 10px; align-items: center; padding: 12px 16px; border-radius: 8px; background: var(--sos); color: #fff; text-decoration: none; font-weight: 600; width: fit-content; }
+    .main { position: relative; z-index: 2; display: grid; place-items: center; padding: 32px 16px; }
     .panel { width: min(440px, 100%); }
-    .panel h2 { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
-    .seg { display: grid; grid-template-columns: 1fr 1fr; padding: 4px; background: var(--surface-2); border-radius: 13px; margin: 22px 0 18px; }
-    .seg button { min-height: 40px; border: 0; border-radius: 10px; background: transparent; font-weight: 700; color: var(--ink-2); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+    .panel h2 { font-size: 34px; font-weight: 800; letter-spacing: -0.04em; }
+    .seg { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; background: var(--surface-2); border-radius: 9px; margin: 22px 0 18px; }
+    .seg button { min-height: 40px; border: 0; border-radius: 7px; background: transparent; font-weight: 600; color: var(--ink-2); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
     .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
     form { display: grid; gap: 14px; }
     .switch-mode { margin-top: 18px; text-align: center; color: var(--ink-2); font-size: 14px; }
@@ -44,7 +47,7 @@
   <aside class="side">
     <a class="brand" href="/"><span class="brand-mark"><i data-icon="sos"></i></span>SOSync</a>
     <div style="position:relative;z-index:1">
-      <h1>Help that knows where you are.</h1>
+      <h1>Help that knows <em>where you are.</em></h1>
       <p>Set up your profile and emergency contacts once. When it matters, one tap does the rest.</p>
     </div>
     <a class="hot" href="tel:999"><i data-icon="phone"></i> Emergency now? Call 999</a>
@@ -121,6 +124,7 @@
     const form = $('#form');
 
     const meta = await api('/api/meta').catch(() => ({ districts: [] }));
+    if (!meta.demoAccounts) $('.demo').classList.add('hidden');
     $('#district').innerHTML = '<option value="">Choose…</option>' + meta.districts.map((d) => `<option ${d === 'Dhaka' ? 'selected' : ''}>${esc(d)}</option>`).join('');
 
     function render() {
@@ -163,7 +167,7 @@
     function go(user) {
       const next = qs.get('next');
       if (next && next.startsWith('/') && !next.startsWith('//')) return (location.href = next);
-      location.href = user.role === 'authority' ? '/dashboard' : '/app';
+      location.href = user.role === 'admin' ? '/admin' : user.role === 'authority' ? '/dashboard' : '/app';
     }
 
     form.addEventListener('submit', async (e) => {
@@ -177,6 +181,11 @@
           user = await api('/api/auth/login', { method: 'POST', body: { username: f.username, password: f.password } });
         } else {
           user = await api('/api/auth/register', { method: 'POST', body: { ...f, role, ...(coords || {}) } });
+          if (user.role === 'user') {
+            // New citizens go straight to phone verification.
+            try { if (user.demoCode) sessionStorage.setItem('sosync-demo-code', user.demoCode); } catch { /* private mode */ }
+            return (location.href = '/app?verify=1');
+          }
         }
         go(user);
       } catch (err) { fail(err); btn.disabled = false; }
